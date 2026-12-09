@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Hospital registration{% endblock %}
+{% block content %}
+<div class="auth-shell" style="max-width: 1120px">
+  <div class="row g-0">
+    <div class="col-lg-4 d-none d-lg-block">
+      <div class="auth-side">
+        <i class="bi bi-droplet-fill bg-drop"></i>
+        <span class="brand-mark mb-4"><i class="bi bi-hospital-fill"></i></span>
+        <h2 class="h3">Partner with us</h2>
+        <p>Get blood to your patients faster.</p>
+        <ul>
+          <li><i class="bi bi-search"></i><span>Find compatible donors, nearest first</span></li>
+          <li><i class="bi bi-box-seam"></i><span>See live stock by blood group and component</span></li>
+          <li><i class="bi bi-send"></i><span>Request blood and track it to dispatch</span></li>
+          <li><i class="bi bi-patch-check"></i><span>Every hospital is verified before it can see donor data</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="col-lg-8">
+      <div class="auth-form">
+        <div class="eyebrow mb-1">Hospital sign-up</div>
+        <h1 class="mb-1">Register a hospital</h1>
+        <p class="text-body-secondary">The blood bank administrator verifies each hospital before it can search donors or request blood.</p>
+        <form method="post" class="row g-3">
+          {{ csrf() }}
+          <h2 class="form-section mb-0">Account</h2>
+          {% include "auth/_account_fields.html" %}
+          <h2 class="form-section mb-0">Hospital details</h2>
+          <div class="col-md-8"><label class="form-label" for="name">Hospital name</label>
+            <input class="form-control" id="name" name="name" value="{{ form.name or '' }}" required></div>
+          <div class="col-md-4"><label class="form-label" for="registration_number">Registration / licence no.</label>
+            <input class="form-control" id="registration_number" name="registration_number" value="{{ form.registration_number or '' }}" required></div>
+          <div class="col-md-4"><label class="form-label" for="phone">Phone</label>
+            <input class="form-control" type="tel" id="phone" name="phone" value="{{ form.phone or '' }}" required></div>
+          <div class="col-md-8"><label class="form-label" for="address">Address</label>
+            <input class="form-control" id="address" name="address" value="{{ form.address or '' }}"></div>
+          <div class="col-md-6"><label class="form-label" for="city">City / town</label>
+            <input class="form-control" id="city" name="city" value="{{ form.city or '' }}" required></div>
+          <div class="col-md-6"><label class="form-label" for="state">State / region</label>
+            <input class="form-control" id="state" name="state" value="{{ form.state or '' }}"></div>
+          <div class="col-12 d-flex flex-wrap align-items-center gap-3 mt-4">
+            <button class="btn btn-blood btn-lg">Create hospital account</button>
+            <span class="small text-body-secondary">Already registered? <a class="fw-semibold" href="{{ url_for('auth.login') }}">Log in</a></span>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

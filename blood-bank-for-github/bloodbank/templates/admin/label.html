@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Label {{ batch.code }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 d-print-none">
+  <a href="{{ url_for('admin.inventory') }}" class="small">&larr; Inventory</a>
+  <button class="btn btn-blood" onclick="window.print()"><i class="bi bi-printer"></i> Print label</button>
+</div>
+<div class="bag-label">
+  <div class="d-flex justify-content-between align-items-start">
+    <div>
+      <div class="small text-uppercase fw-semibold">Digital Blood Bank</div>
+      <div class="label-group">{{ batch.blood_group }}</div>
+      <div class="fw-semibold">{{ batch.component }}</div>
+    </div>
+    <div class="label-qr">{{ qr|safe }}</div>
+  </div>
+  <table class="table table-sm table-borderless mb-1 mt-2 small">
+    <tr><th>Bag code</th><td class="font-monospace fw-bold">{{ batch.code }}</td></tr>
+    <tr><th>Units</th><td>{{ batch.units }}</td></tr>
+    <tr><th>Collected</th><td>{{ batch.collection_date|dt }}</td></tr>
+    <tr><th>Expires</th><td class="fw-bold">{{ batch.expiry_date|dt }}</td></tr>
+    <tr><th>Branch</th><td>{{ batch.bank.name if batch.bank else '—' }}</td></tr>
+  </table>
+  <div class="small text-body-secondary">Scan to trace this bag (staff login required).</div>
+</div>
+<p class="small text-body-secondary text-center mt-3 d-print-none">The QR code opens: <span class="font-monospace">{{ trace_url }}</span></p>
+{% endblock %}

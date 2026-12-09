@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, group_badge, stat_card with context %}
+{% block title %}Donor dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow">{% if donor.is_available %}<span class="live-dot"></span> Available to donate{% else %}<i class="bi bi-pause-circle"></i> Marked unavailable{% endif %}</div>
+    <h1>Welcome, {{ donor.full_name.split()[0] }} <span aria-hidden="true">👋</span></h1>
+    <p>{% if donor.donations %}Thank you for {{ donor.donations|length }} donation{{ '' if donor.donations|length == 1 else 's' }}. You could have helped up to {{ total_units * 3 }} patients.{% else %}Your first donation could help up to 3 patients.{% endif %}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if not appointment %}<a class="btn btn-blood" href="{{ url_for('donor.appointments') }}"><i class="bi bi-calendar-plus"></i> Book a donation</a>{% endif %}
+    <form method="post" action="{{ url_for('donor.toggle_availability') }}">
+      {{ csrf() }}
+      {% if donor.is_available %}
+        <button class="btn btn-outline-secondary"><i class="bi bi-pause-circle"></i> Mark me unavailable</button>
+      {% else %}
+        <button class="btn btn-success"><i class="bi bi-check-circle"></i> Mark me available</button>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+{% for a in appeals %}
+{% set resp = a.response_of(donor) %}
+<div class="card appeal-card mb-3"><div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+  <div>
+    <div class="fw-semibold text-blood"><i class="bi bi-megaphone-fill"></i> Urgent appeal: {{ a.blood_group }} blood needed{% if a.city %} in {{ a.city }}{% endif %}</div>
+    <div class="small">{{ a.message or 'A patient needs blood that your group can provide.' }} · posted {{ a.created_at|ago }}</div>
+    {% if not donor.is_eligible %}<div class="small text-body-secondary">You can donate again from {{ donor.next_eligible_date|dt }}.</div>{% endif %}
+  </div>
+  {% if resp and resp.response == 'Yes' %}
+    <span class="badge bg-success fs-6"><i class="bi bi-check2"></i> You said you can help. Thank you!</span>
+  {% else %}
+  <form method="post" action="{{ url_for('donor.respond_appeal', appeal_id=a.id) }}" class="d-flex gap-2">
+    {{ csrf() }}
+    <button class="btn btn-blood" name="response" value="Yes" {{ 'disabled' if not donor.is_eligible }}>I can donate</button>
+    <button class="btn btn-outline-secondary" name="response" value="No">Not this time</button>
+  </form>
+  {% endif %}
+</div></div>
+{% endfor %}
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">{{ stat_card('Blood group', donor.blood_group, 'bi-droplet-fill', 'red', sub='Your type') }}</div>
+  <div class="col-sm-6 col-lg-3">{{ stat_card('Donations', donor.donations|length, 'bi-heart-pulse-fill', 'violet', sub=total_units ~ ' unit' ~ ('' if total_units == 1 else 's') ~ ' given') }}</div>
+  <div class="col-sm-6 col-lg-3">
+    {% if donor.is_eligible %}{{ stat_card('Next eligible to donate', 'Now', 'bi-check-circle-fill', 'green', sub='You can donate today') }}
+    {% else %}{{ stat_card('Next eligible to donate', donor.next_eligible_date|dt('%d %b'), 'bi-hourglass-split', 'amber', sub='56 days between donations') }}{% endif %}
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    {% if appointment %}
+      {% call stat_card('Next appointment', appointment.date|dt('%a %d %b'), 'bi-calendar-check-fill', 'blue', sub=appointment.time_slot ~ ' · ' ~ appointment.site) %}<a class="small fw-semibold" href="{{ url_for('donor.appointments') }}">Manage</a>{% endcall %}
+    {% else %}
+      {% call stat_card('Next appointment', 'None', 'bi-calendar-plus', 'gray') %}<a class="small fw-semibold" href="{{ url_for('donor.appointments') }}">Book one</a>{% endcall %}
+    {% endif %}
+  </div>
+</div>
+
+<div class="card mb-4"><div class="card-body">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h2 class="h5 mb-0">My badges</h2>
+    {% if donor.next_badge %}<span class="small text-body-secondary">{{ donor.next_badge.needed - donor.donations|length }} more donation(s) to unlock <strong>{{ donor.next_badge.name }}</strong></span>
+    {% else %}<span class="small text-success">All badges earned. Thank you!</span>{% endif %}
+  </div>
+  <div class="row row-cols-2 row-cols-md-4 g-2">
+    {% for b in donor.badges %}
+    <div class="col"><div class="badge-tile {{ 'earned' if b.earned }}" title="{{ b.needed }} donation(s)">
+      <i class="bi {{ b.icon if b.earned else 'bi-lock' }}"></i><div class="fw-semibold small mt-1">{{ b.name }}</div>
+      <div class="small">{{ b.needed }} donation{{ '' if b.needed == 1 else 's' }}</div></div></div>
+    {% endfor %}
+  </div>
+</div></div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card h-100"><div class="card-body">
+      <div class="d-flex justify-content-between"><h2 class="h5">Recent donations</h2><a href="{{ url_for('donor.history') }}" class="small">View all</a></div>
+      {% if donor.donations %}
+      <table class="table table-sm mb-0"><thead><tr><th>Date</th><th>Units</th><th>Location</th><th></th></tr></thead><tbody>
+        {% for d in donor.donations[:5] %}<tr><td>{{ d.donation_date|dt }}</td><td>{{ d.units }}</td><td>{{ d.location or '—' }}</td>
+          <td class="text-end"><a class="small" href="{{ url_for('donor.certificate', donation_id=d.id) }}"><i class="bi bi-award"></i> Certificate</a></td></tr>{% endfor %}
+      </tbody></table>
+      {% else %}<p class="text-body-secondary mb-0">No donations recorded yet. Book an appointment and staff will record your donation here.</p>{% endif %}
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100"><div class="card-body">
+      <div class="d-flex justify-content-between"><h2 class="h5">My details</h2><a href="{{ url_for('donor.profile') }}" class="small">Edit</a></div>
+      <dl class="row mb-0 small">
+        <dt class="col-5">Status</dt><dd class="col-7">{% if donor.is_available %}<span class="pill tone-green">Available</span>{% else %}<span class="pill tone-gray">Unavailable</span>{% endif %}</dd>
+        <dt class="col-5">Phone</dt><dd class="col-7">{{ donor.phone }}</dd>
+        <dt class="col-5">Location</dt><dd class="col-7">{{ donor.city }}{% if donor.state %}, {{ donor.state }}{% endif %}</dd>
+        <dt class="col-5">Hospitals may call me</dt><dd class="col-7">{{ 'Yes' if donor.consent_to_contact else 'No, contact via blood bank only' }}</dd>
+        <dt class="col-5">Last donation</dt><dd class="col-7">{{ donor.last_donation_date|dt }}</dd>
+      </dl>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

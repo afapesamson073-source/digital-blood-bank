@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, group_select, group_badge with context %}
+{% block title %}Emergency appeals{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Emergency donor appeals</h1>
+<div class="row g-4">
+  <div class="col-lg-4"><div class="card"><div class="card-body">
+    <h2 class="h5">Send an appeal</h2>
+    <p class="small text-body-secondary">Alerts every available, eligible donor whose blood is compatible with the patient's group. Donors see it on their dashboard and under the bell icon, and can reply "I can donate".</p>
+    <form method="post" class="row g-2">
+      {{ csrf() }}
+      {% if prefill.request_id %}<input type="hidden" name="request_id" value="{{ prefill.request_id }}">
+        <div class="col-12"><div class="alert alert-info py-2 small mb-1">For request #{{ prefill.request_id }}</div></div>{% endif %}
+      <div class="col-6"><label class="form-label small" for="blood_group">Patient's blood group</label>{{ group_select(selected=prefill.blood_group) }}</div>
+      <div class="col-6"><label class="form-label small" for="units_needed">Units needed</label>
+        <input class="form-control" type="number" min="1" max="100" id="units_needed" name="units_needed" value="{{ prefill.units_needed or 1 }}" required></div>
+      <div class="col-12"><label class="form-label small" for="city">City (leave blank for all)</label>
+        <input class="form-control" id="city" name="city" value="{{ prefill.city or '' }}"></div>
+      <div class="col-12"><label class="form-label small" for="message">Message to donors</label>
+        <input class="form-control" id="message" name="message" maxlength="255" value="{{ prefill.message or '' }}" placeholder="e.g. Needed for emergency surgery today"></div>
+      <div class="col-12"><button class="btn btn-blood"><i class="bi bi-megaphone"></i> Send appeal</button></div>
+    </form>
+  </div></div></div>
+  <div class="col-lg-8"><div class="card"><div class="card-body">
+    <h2 class="h5">All appeals</h2>
+    {% if appeals %}
+    <div class="table-responsive"><table class="table align-middle mb-0">
+      <thead><tr><th>#</th><th>Sent</th><th>Needed</th><th>Where</th><th>Notified</th><th>Can help</th><th>Status</th><th></th></tr></thead>
+      <tbody>{% for a in appeals %}<tr>
+        <td><a href="{{ url_for('admin.appeal_detail', appeal_id=a.id) }}">{{ a.id }}</a></td><td class="small">{{ a.created_at|ago }}</td>
+        <td>{{ a.units_needed }} × {{ group_badge(a.blood_group) }}</td><td>{{ a.city or 'All cities' }}</td>
+        <td>{{ a.donors_notified }}</td><td><span class="badge bg-success">{{ a.yes_count }}</span></td>
+        <td>{% if a.is_open %}<span class="badge bg-danger">Open</span>{% else %}<span class="badge bg-secondary">Closed</span>{% endif %}</td>
+        <td><a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.appeal_detail', appeal_id=a.id) }}">View</a></td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="text-body-secondary mb-0">No appeals sent yet.</p>{% endif %}
+  </div></div></div>
+</div>
+{% endblock %}

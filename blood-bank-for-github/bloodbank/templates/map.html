@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import group_select with context %}
+{% block title %}Donor map{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet/leaflet.css') }}">
+<div class="d-flex flex-wrap justify-content-between align-items-end mb-3 gap-2">
+  <div><h1 class="h3 mb-0">Donor map</h1>
+    <p class="text-body-secondary small mb-0">Available, eligible donors per city. Individual donors are never shown on the map.</p></div>
+  <form method="get" class="d-flex gap-2 align-items-center">
+    <label for="blood_group" class="small text-nowrap">Patient needs</label>
+    {{ group_select(selected=group, required=false, any_label='Any blood group') }}
+    <button class="btn btn-blood">Show</button>
+  </form>
+</div>
+<div class="card mb-3"><div class="card-body p-2">
+  <div id="map" role="region" aria-label="Map of donors, blood banks and hospitals"></div>
+  <div class="d-flex flex-wrap gap-3 small mt-2 px-1">
+    <span><span class="map-key" style="background:var(--map-donor)"></span> Donors (circle size = number{% if group %}; number shown = compatible with {{ group }}{% endif %})</span>
+    <span><span class="map-key map-key-square" style="background:var(--map-bank)"></span> Blood bank branch</span>
+    <span><span class="map-key map-key-diamond" style="background:var(--map-hospital)"></span> Hospital</span>
+  </div>
+</div></div>
+
+<div class="card"><div class="card-body">
+  <h2 class="h5">By city</h2>
+  <div class="table-responsive"><table class="table table-sm align-middle text-center mb-0">
+    <thead><tr><th class="text-start">City</th><th>Total</th>{% if group %}<th>Can give to {{ group }}</th>{% endif %}{% for g in BLOOD_GROUPS %}<th>{{ g }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for c in cities|sort(attribute='total', reverse=True) %}<tr>
+      <th class="text-start fw-normal">{{ c.name }}</th><td class="fw-semibold">{{ c.total }}</td>{% if group %}<td class="fw-semibold text-success">{{ c.match }}</td>{% endif %}
+      {% for g in BLOOD_GROUPS %}<td>{{ c.groups[g] }}</td>{% endfor %}</tr>
+    {% else %}<tr><td colspan="10" class="text-body-secondary">No available donors in mapped cities.</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if unmapped %}<p class="small text-body-secondary mt-2 mb-0">Not on the map (city not in the location list): {{ unmapped|join(', ') }}</p>{% endif %}
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/leaflet/leaflet.js') }}"></script>
+<script>
+(function () {
+  const cities = {{ cities|tojson }}, banks = {{ banks|tojson }}, hospitals = {{ hospitals|tojson }};
+  const filtered = {{ 'true' if group else 'false' }};
+  const css = getComputedStyle(document.documentElement);
+  const col = n => css.getPropertyValue(n).trim();
+  const map = L.map('map', {scrollWheelZoom: false}).setView([9.08, 8.0], 6);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 18, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(map);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const bounds = [];
+  cities.forEach(c => {
+    const n = filtered ? c.match : c.total;
+    const groups = Object.entries(c.groups).filter(([, v]) => v).map(([g, v]) => `${g}: ${v}`).join(' · ');
+    L.circleMarker([c.lat, c.lng], {radius: 8 + Math.sqrt(n) * 5, color: col('--surface'), weight: 2,
+      fillColor: col('--map-donor'), fillOpacity: n ? 0.85 : 0.25})
+      .bindTooltip(`<strong>${esc(c.name)}</strong><br>${filtered ? n + ' compatible of ' + c.total : n} available donor(s)<br><small>${esc(groups)}</small>`)
+      .addTo(map);
+    L.marker([c.lat, c.lng], {icon: L.divIcon({className: 'map-count', html: String(n), iconSize: [30, 16]}), interactive: false}).addTo(map);
+    bounds.push([c.lat, c.lng]);
+  });
+  banks.forEach(b => {
+    const stock = Object.entries(b.stock).map(([g, v]) => `${g}: ${v}`).join(' · ');
+    L.marker([b.lat + 0.08, b.lng + 0.08], {icon: L.divIcon({className: 'map-bank', html: '<i class="bi bi-droplet-fill"></i>', iconSize: [22, 22]})})
+      .bindTooltip(`<strong>${esc(b.name)}</strong>${b.main ? ' (main)' : ''}<br>${b.units} unit(s) in stock<br><small>${esc(stock)}</small>`).addTo(map);
+    bounds.push([b.lat, b.lng]);
+  });
+  hospitals.forEach(h => {
+    L.marker([h.lat - 0.08, h.lng - 0.08], {icon: L.divIcon({className: 'map-hospital' + (h.me ? ' me' : ''), html: '<i class="bi bi-hospital"></i>', iconSize: [22, 22]})})
+      .bindTooltip(`<strong>${esc(h.name)}</strong>${h.me ? '<br>(your hospital)' : ''}`).addTo(map);
+  });
+  if (bounds.length > 1) map.fitBounds(bounds, {padding: [30, 30]});
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}Book a donation{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Book a donation</h1>
+{% set upcoming = donor.upcoming_appointment %}
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card"><div class="card-body">
+    {% if upcoming %}
+      <h2 class="h5">Your next appointment</h2>
+      <p class="fs-5 mb-1"><i class="bi bi-calendar-check text-success"></i> {{ upcoming.date|dt('%A %d %B %Y') }} at {{ upcoming.time_slot }}</p>
+      <p class="text-body-secondary">{{ upcoming.site }}</p>
+      <ul class="small">
+        <li>Eat a proper meal and drink plenty of water beforehand.</li>
+        <li>Bring a photo ID.</li>
+        <li>Allow about an hour. The donation itself takes about 10 minutes.</li>
+      </ul>
+      <form method="post" action="{{ url_for('donor.cancel_appointment', appt_id=upcoming.id) }}" data-confirm="Cancel this appointment?">
+        {{ csrf() }}<button class="btn btn-outline-danger">Cancel appointment</button></form>
+    {% else %}
+      <h2 class="h5">Choose a time</h2>
+      <p class="small text-body-secondary">Earliest date for you: <strong>{{ earliest|dt('%a %d %b %Y') }}</strong>{% if not donor.is_eligible %} (56 days after your last donation){% endif %}. Closed on Sundays.</p>
+      <form method="post" class="row g-3">
+        {{ csrf() }}
+        {% if appeal_id %}<input type="hidden" name="appeal_id" value="{{ appeal_id }}">
+          <div class="col-12"><div class="alert alert-danger py-2 mb-0 small"><i class="bi bi-megaphone"></i> You're booking in response to an urgent appeal. Thank you!</div></div>{% endif %}
+        <div class="col-sm-6"><label class="form-label" for="date">Date</label>
+          <input class="form-control" type="date" id="date" name="date" min="{{ earliest.isoformat() }}" max="{{ latest.isoformat() }}" value="{{ earliest.isoformat() }}" required></div>
+        <div class="col-sm-6"><label class="form-label" for="time_slot">Time</label>
+          <select class="form-select" id="time_slot" name="time_slot" required>
+            {% for s in slots %}<option>{{ s }}</option>{% endfor %}</select></div>
+        <div class="col-12"><label class="form-label" for="site">Location</label>
+          <select class="form-select" id="site" name="site" required>
+            {% for s in sites %}<option>{{ s }}</option>{% endfor %}</select></div>
+        <div class="col-12"><button class="btn btn-blood"><i class="bi bi-calendar-plus"></i> Book appointment</button></div>
+      </form>
+      <p class="small mt-3 mb-0">Not sure you can donate? <a href="{{ url_for('main.eligibility') }}">Take the 1-minute eligibility check</a>.</p>
+    {% endif %}
+    </div></div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card"><div class="card-body">
+      <h2 class="h5">Appointment history</h2>
+      {% if donor.appointments %}
+      <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Date</th><th>Time</th><th>Location</th><th>Status</th></tr></thead>
+        <tbody>{% for a in donor.appointments %}<tr>
+          <td>{{ a.date|dt }}</td><td>{{ a.time_slot }}</td><td>{{ a.site }}</td>
+          <td>{% set c = {'Booked':'primary','Completed':'success','Cancelled':'secondary','No-show':'warning text-dark'} %}
+            <span class="badge bg-{{ c.get(a.status, 'secondary') }}">{{ a.status }}</span></td>
+        </tr>{% endfor %}</tbody>
+      </table></div>
+      {% else %}<p class="text-body-secondary mb-0">No appointments yet.</p>{% endif %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

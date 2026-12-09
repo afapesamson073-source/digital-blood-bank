@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<h1 class="h3 mb-1">Audit log</h1>
+<p class="text-body-secondary">A record of logins, access to donor data, and every administrative change. It can't be edited from the app.</p>
+<form method="get" class="row g-2 mb-3">
+  <div class="col-sm-6 col-md-4">
+    <select class="form-select" name="action" onchange="this.form.submit()">
+      <option value="">All actions</option>
+      {% for a in actions %}<option value="{{ a }}" {{ 'selected' if a == action }}>{{ a.replace('_', ' ')|capitalize }}</option>{% endfor %}
+    </select>
+  </div>
+</form>
+<div class="card"><div class="card-body">
+{% if entries %}
+<div class="table-responsive"><table class="table table-sm align-middle mb-0">
+  <thead><tr><th>When</th><th>User</th><th>Action</th><th>Details</th><th>IP address</th></tr></thead>
+  <tbody>{% for e in entries %}<tr>
+    <td class="small text-nowrap">{{ e.created_at|dt('%d %b %Y %H:%M') }}</td>
+    <td class="small">{% if e.user %}{{ e.user.display_name }}<br><span class="text-body-secondary">{{ e.user.role }}</span>{% else %}<span class="text-body-secondary">anonymous</span>{% endif %}</td>
+    <td><span class="badge {{ 'bg-danger' if e.action == 'login_failed' else ('bg-warning text-dark' if e.action in ['donor_search', 'data_exported', 'password_reset'] else 'bg-secondary') }}">{{ e.action.replace('_', ' ') }}</span></td>
+    <td class="small">{{ e.details or '' }}</td>
+    <td class="small text-body-secondary">{{ e.ip_address or '' }}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="text-body-secondary mb-0">No entries.</p>{% endif %}
+</div></div>
+{% endblock %}

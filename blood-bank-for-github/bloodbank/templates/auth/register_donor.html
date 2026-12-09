@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, group_select with context %}
+{% block title %}Donor registration{% endblock %}
+{% block content %}
+<div class="auth-shell" style="max-width: 1120px">
+  <div class="row g-0">
+    <div class="col-lg-4 d-none d-lg-block">
+      <div class="auth-side">
+        <i class="bi bi-droplet-fill bg-drop"></i>
+        <span class="brand-mark mb-4"><i class="bi bi-heart-pulse-fill"></i></span>
+        <h2 class="h3">Become a lifesaver</h2>
+        <p>It takes two minutes to sign up.</p>
+        <ul>
+          <li><i class="bi bi-calendar-check"></i><span>Book donation slots that suit you</span></li>
+          <li><i class="bi bi-bell"></i><span>Get alerts when your blood group is urgently needed</span></li>
+          <li><i class="bi bi-award"></i><span>Earn badges and a certificate for every donation</span></li>
+          <li><i class="bi bi-shield-lock"></i><span>Your phone number is shared only if you allow it</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="col-lg-8">
+      <div class="auth-form">
+        <div class="eyebrow mb-1">Donor sign-up</div>
+        <h1 class="mb-1">Register as a blood donor</h1>
+        <p class="text-body-secondary">Your details are only visible to the blood bank and to verified hospitals, and your phone number only if you allow it.</p>
+        <form method="post" class="row g-3">
+          {{ csrf() }}
+          <h2 class="form-section mb-0">Account</h2>
+          {% include "auth/_account_fields.html" %}
+          <h2 class="form-section mb-0">Personal details</h2>
+          <div class="col-md-6"><label class="form-label" for="full_name">Full name</label>
+            <input class="form-control" id="full_name" name="full_name" value="{{ form.full_name or '' }}" required></div>
+          <div class="col-md-3"><label class="form-label" for="blood_group">Blood group</label>{{ group_select(selected=form.blood_group) }}</div>
+          <div class="col-md-3"><label class="form-label" for="gender">Gender</label>
+            <select class="form-select" id="gender" name="gender"><option value="">Prefer not to say</option>
+              {% for g in ['Female','Male'] %}<option {{ 'selected' if form.gender == g }}>{{ g }}</option>{% endfor %}</select></div>
+          <div class="col-md-6"><label class="form-label" for="date_of_birth">Date of birth</label>
+            <input class="form-control" type="date" id="date_of_birth" name="date_of_birth" value="{{ form.date_of_birth or '' }}"></div>
+          <div class="col-md-6"><label class="form-label" for="phone">Phone</label>
+            <input class="form-control" type="tel" id="phone" name="phone" value="{{ form.phone or '' }}" required></div>
+          <div class="col-md-6"><label class="form-label" for="city">City / town</label>
+            <input class="form-control" id="city" name="city" value="{{ form.city or '' }}" required></div>
+          <div class="col-md-6"><label class="form-label" for="state">State / region</label>
+            <input class="form-control" id="state" name="state" value="{{ form.state or '' }}"></div>
+          <h2 class="form-section mb-0">Consent</h2>
+          <div class="col-12">
+            <div class="form-check"><input class="form-check-input" type="checkbox" id="consent_to_contact" name="consent_to_contact" {{ 'checked' if form.consent_to_contact }}>
+              <label class="form-check-label" for="consent_to_contact">Verified hospitals may see my phone number and contact me directly when my blood group is needed.</label></div>
+            <div class="form-check mt-2"><input class="form-check-input" type="checkbox" id="eligibility_ack" name="eligibility_ack" required>
+              <label class="form-check-label" for="eligibility_ack">I am 18–65 years old, in good health, and understand I will be screened before any donation. <a href="{{ url_for('main.eligibility') }}" target="_blank">Check if you can donate</a></label></div>
+          </div>
+          <div class="col-12 d-flex flex-wrap align-items-center gap-3 mt-4">
+            <button class="btn btn-blood btn-lg">Create donor account</button>
+            <span class="small text-body-secondary">Already registered? <a class="fw-semibold" href="{{ url_for('auth.login') }}">Log in</a></span>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

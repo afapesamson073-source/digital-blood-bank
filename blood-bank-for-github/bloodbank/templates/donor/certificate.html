@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Donation certificate{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 d-print-none">
+  <a href="{{ url_for('donor.history') }}" class="small">&larr; My donations</a>
+  <button class="btn btn-blood" onclick="window.print()"><i class="bi bi-printer"></i> Print or save as PDF</button>
+</div>
+<div class="certificate">
+  <i class="bi bi-droplet-fill text-blood" style="font-size:3rem"></i>
+  <div class="cert-title mt-2">Certificate of Blood Donation</div>
+  <p class="mt-4 mb-2">This certificate is gratefully presented to</p>
+  <div class="cert-name">{{ donor.full_name }}</div>
+  <p class="mt-4 lead">for donating <strong>{{ donation.units }} unit{{ '' if donation.units == 1 else 's' }}</strong> of
+    <strong>{{ donor.blood_group }}</strong> blood on <strong>{{ donation.donation_date|dt('%d %B %Y') }}</strong>
+    {% if donation.location %}at {{ donation.location }}{% endif %}.</p>
+  <p class="mb-4">This was donation number <strong>{{ number }}</strong>. A single donation can help save up to three lives.</p>
+  <div class="d-flex justify-content-between mt-5 small text-body-secondary">
+    <span>Certificate no. DBB-{{ '%05d'|format(donation.id) }}</span>
+    <span>Digital Blood Bank</span>
+  </div>
+</div>
+{% endblock %}

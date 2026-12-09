@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, group_badge with context %}
+{% block title %}Appointments{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Donation appointments</h1>
+  <a href="{{ url_for('admin.export_csv', kind='appointments') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-download"></i> Export CSV</a>
+</div>
+<ul class="nav nav-pills mb-3">
+  {% for key, label in [('today', 'Today'), ('upcoming', 'Upcoming'), ('overdue', 'Not closed'), ('past', 'Closed'), ('all', 'All')] %}
+  <li class="nav-item"><a class="nav-link {{ 'active' if view == key }}" href="{{ url_for('admin.appointments', view=key) }}">{{ label }}
+    {% if key in counts and counts[key] %}<span class="badge rounded-pill bg-light text-dark ms-1">{{ counts[key] }}</span>{% endif %}</a></li>
+  {% endfor %}
+</ul>
+<div class="card"><div class="card-body">
+{% if appointments %}
+<div class="table-responsive"><table class="table align-middle mb-0">
+  <thead><tr><th>Date</th><th>Time</th><th>Donor</th><th>Group</th><th>Site</th><th>Status</th><th style="min-width:20rem">Action</th></tr></thead>
+  <tbody>{% for a in appointments %}<tr>
+    <td>{{ a.date|dt('%a %d %b') }}</td><td>{{ a.time_slot }}</td>
+    <td><a href="{{ url_for('admin.donor_detail', donor_id=a.donor.id) }}">{{ a.donor.full_name }}</a>
+      {% if a.appeal %}<span class="badge bg-danger-subtle text-danger-emphasis" title="Booked in response to appeal #{{ a.appeal_id }}">appeal</span>{% endif %}
+      <div class="small text-body-secondary">{{ a.donor.phone }}</div></td>
+    <td>{{ group_badge(a.donor.blood_group) }}</td><td class="small">{{ a.site }}</td>
+    <td>{% set c = {'Booked':'primary','Completed':'success','Cancelled':'secondary','No-show':'warning text-dark'} %}<span class="badge bg-{{ c.get(a.status) }}">{{ a.status }}</span></td>
+    <td>
+      {% if a.status == 'Booked' %}
+        {% if a.date <= today %}
+        <form method="post" class="d-flex flex-wrap gap-1 align-items-center" action="{{ url_for('admin.process_appointment', appt_id=a.id, action='complete') }}">{{ csrf() }}
+          <select name="units" class="form-select form-select-sm" style="width:4.5rem" title="Units"><option>1</option><option>2</option></select>
+          <select name="passed_screening" class="form-select form-select-sm" style="width:9rem" title="Screening result">
+            <option value="1">Passed screening</option><option value="0">Failed screening</option></select>
+          <button class="btn btn-sm btn-success"><i class="bi bi-droplet"></i> Donated</button>
+          <button class="btn btn-sm btn-outline-warning" formaction="{{ url_for('admin.process_appointment', appt_id=a.id, action='noshow') }}">No-show</button>
+        </form>
+        {% else %}
+        <form method="post" action="{{ url_for('admin.process_appointment', appt_id=a.id, action='cancel') }}" data-confirm="Cancel this appointment and notify the donor?">{{ csrf() }}
+          <button class="btn btn-sm btn-outline-secondary">Cancel</button></form>
+        {% endif %}
+      {% elif a.donation %}<span class="small text-body-secondary">Donation recorded{% if a.donation.inventory_batch %} · stock batch #{{ a.donation.inventory_batch.id }}{% endif %}</span>
+      {% endif %}
+    </td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="text-body-secondary mb-0">No appointments in this view.</p>{% endif %}
+</div></div>
+{% endblock %}

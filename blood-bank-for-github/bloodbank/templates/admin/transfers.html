@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, group_select, group_badge with context %}
+{% block title %}Transfers{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Transfer stock between branches</h1>
+<div class="row g-4">
+  <div class="col-lg-4"><div class="card"><div class="card-body">
+    <h2 class="h5">New transfer</h2>
+    <p class="small text-body-secondary">Bags that expire soonest are sent first. Each moved bag gets a new code that stays linked to the original, so it can still be traced.</p>
+    <form method="post" class="row g-2" id="transferForm">
+      {{ csrf() }}
+      <div class="col-12"><label class="form-label small" for="from_bank_id">From</label>
+        <select class="form-select" id="from_bank_id" name="from_bank_id">{% for b in banks %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></div>
+      <div class="col-12"><label class="form-label small" for="to_bank_id">To</label>
+        <select class="form-select" id="to_bank_id" name="to_bank_id">{% for b in banks %}<option value="{{ b.id }}" {{ 'selected' if loop.index == 2 }}>{{ b.name }}</option>{% endfor %}</select></div>
+      <div class="col-6"><label class="form-label small" for="blood_group">Blood group</label>{{ group_select() }}</div>
+      <div class="col-6"><label class="form-label small" for="component">Component</label>
+        <select class="form-select" id="component" name="component">{% for c in COMPONENTS %}<option>{{ c }}</option>{% endfor %}</select></div>
+      <div class="col-6"><label class="form-label small" for="units">Units</label><input class="form-control" type="number" min="1" max="500" id="units" name="units" required></div>
+      <div class="col-6 d-flex align-items-end"><div class="small text-body-secondary" id="available" aria-live="polite"></div></div>
+      <div class="col-12"><label class="form-label small" for="note">Note</label><input class="form-control" id="note" name="note" placeholder="e.g. For emergency at Ibadan"></div>
+      <div class="col-12"><button class="btn btn-blood">Transfer</button></div>
+    </form>
+  </div></div></div>
+  <div class="col-lg-8"><div class="card"><div class="card-body">
+    <h2 class="h5">Transfer history</h2>
+    {% if history %}
+    <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+      <thead><tr><th>When</th><th>From</th><th>To</th><th>Blood</th><th>Units</th><th>Note</th></tr></thead>
+      <tbody>{% for t in history %}<tr>
+        <td class="small">{{ t.created_at|dt('%d %b %Y %H:%M') }}</td><td>{{ t.from_bank.name }}</td><td>{{ t.to_bank.name }}</td>
+        <td>{{ group_badge(t.blood_group) }} <span class="small">{{ t.component }}</span></td><td>{{ t.units }}</td><td class="small">{{ t.note or '' }}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="text-body-secondary mb-0">No transfers yet.</p>{% endif %}
+  </div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  // Show how many units the source branch has for the chosen blood group and component
+  const stock = {{ stock|tojson }};
+  const form = document.getElementById('transferForm'), out = document.getElementById('available');
+  function update() {
+    const b = form.from_bank_id.value, g = form.blood_group.value, c = form.component.value;
+    out.textContent = g ? `Available at source: ${stock[b][c][g]}` : '';
+  }
+  form.addEventListener('change', update); update();
+</script>
+{% endblock %}

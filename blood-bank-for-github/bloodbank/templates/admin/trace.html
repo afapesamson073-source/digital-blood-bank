@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import group_badge, status_badge with context %}
+{% block title %}Trace a bag{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Trace a blood bag</h1>
+<form method="get" class="d-flex gap-2 mb-4" style="max-width:28rem">
+  <input class="form-control" name="code" value="{{ code }}" placeholder="Bag code, e.g. DBB-000012" aria-label="Bag code" autofocus>
+  <button class="btn btn-blood"><i class="bi bi-search"></i> Trace</button>
+</form>
+
+{% if batch %}
+{% set origin = chain[0] %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4"><div class="card h-100"><div class="card-body">
+    <div class="stat-label small text-uppercase text-body-secondary">This bag</div>
+    <div class="fs-4 fw-semibold font-monospace">{{ batch.code }}</div>
+    <div>{{ group_badge(batch.blood_group) }} {{ batch.component }} · {{ batch.units }} unit(s) left</div>
+    <div class="small text-body-secondary">{{ batch.bank.name if batch.bank else '' }} · expires {{ batch.expiry_date|dt }}{% if batch.is_expired %} <span class="text-danger">(expired)</span>{% endif %}</div>
+    <a class="small" href="{{ url_for('admin.batch_label', batch_id=batch.id) }}"><i class="bi bi-qr-code"></i> Print label</a>
+  </div></div></div>
+  <div class="col-md-8"><div class="card h-100"><div class="card-body">
+    <h2 class="h5">Journey</h2>
+    <ol class="trace-steps mb-0">
+      <li><strong>Collected</strong> {{ origin.collection_date|dt }} —
+        {% if origin.donation %}donated by <a href="{{ url_for('admin.donor_detail', donor_id=origin.donation.donor.id) }}">{{ origin.donation.donor.full_name }}</a>
+          ({{ origin.donation.donor.blood_group }}){% if origin.donation.location %} at {{ origin.donation.location }}{% endif %}
+        {% else %}{{ origin.source or 'received' }}{% endif %}
+        → stored as <span class="font-monospace">{{ origin.code }}</span> at {{ origin.bank.name if origin.bank else '—' }}</li>
+      {% for b in chain[1:] %}
+      <li><strong>Transferred</strong> {{ b.updated_at|dt }} — {{ b.source }} → <span class="font-monospace">{{ b.code }}</span> at {{ b.bank.name }}</li>
+      {% endfor %}
+      {% for b in descendants %}
+      <li><strong>Transferred onward</strong> — {{ b.units }} unit(s) as <span class="font-monospace"><a href="{{ url_for('admin.trace', code=b.code) }}">{{ b.code }}</a></span> at {{ b.bank.name }}</li>
+      {% endfor %}
+      {% for b in chain %}{% for i in b.issues %}
+      <li><strong>Issued</strong> {{ i.created_at|dt }} — {{ i.units }} unit(s) for request #{{ i.request.id }} to <strong>{{ i.request.hospital.name }}</strong>
+        (patient ref {{ i.request.patient_reference or '—' }}) {{ status_badge(i.request.status) }}</li>
+      {% endfor %}{% endfor %}
+      {% if not batch.issues and batch.units > 0 and not batch.is_expired %}<li class="text-body-secondary">Still in stock.</li>{% endif %}
+      {% if batch.units == 0 and not batch.issues and not descendants %}<li class="text-body-secondary">Discarded or used up without an issue record.</li>{% endif %}
+    </ol>
+  </div></div></div>
+</div>
+{% elif not code %}
+<p class="text-body-secondary">Scan the QR code on a bag label with a phone camera, or type the bag code printed under it.</p>
+{% endif %}
+{% endblock %}

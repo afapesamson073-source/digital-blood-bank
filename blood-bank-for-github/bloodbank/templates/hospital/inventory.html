@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import group_select with context %}
+{% block title %}Blood stock{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Available blood units</h1>
+<div class="row g-4">
+  <div class="col-lg-7"><div class="card"><div class="card-body">
+    <h2 class="h5">Stock by component and blood group <small class="text-body-secondary fs-6">(all branches)</small></h2>
+    <div class="table-responsive"><table class="table table-sm align-middle text-center mb-0 stock-matrix">
+      <thead><tr><th class="text-start">Component</th>{% for g in BLOOD_GROUPS %}<th>{{ g }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for c, row in matrix.items() %}<tr>
+        <th class="text-start fw-semibold">{{ c }}<div class="small text-body-secondary fw-normal">{{ component_help[c] }}</div></th>
+        {% for g in BLOOD_GROUPS %}{% set n = row[g] %}<td class="{{ 'stock-cell-empty' if n == 0 else ('stock-cell-low' if n < 5 else '') }}">{{ n }}</td>{% endfor %}
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  </div></div></div>
+  <div class="col-lg-5"><div class="card"><div class="card-body">
+    <h2 class="h5">Compatibility check</h2>
+    <form method="get" class="row g-2 mb-3">
+      <div class="col-sm-6">{{ group_select(selected=group, any_label="Patient's blood group") }}</div>
+      <div class="col-sm-6"><select class="form-select" name="component" aria-label="Component">
+        {% for c in COMPONENTS %}<option {{ 'selected' if c == component }}>{{ c }}</option>{% endfor %}</select></div>
+      <div class="col-12"><button class="btn btn-outline-secondary">Check</button></div>
+    </form>
+    {% if compatible %}
+      <p class="small text-body-secondary">A <strong>{{ group }}</strong> patient can receive <strong>{{ component|lower }}</strong> from:</p>
+      <ul class="list-group mb-3">
+        {% for g, n in compatible %}<li class="list-group-item d-flex justify-content-between"><span>{{ g }}{% if g == group %} <small class="text-body-secondary">(exact match)</small>{% endif %}</span><span class="fw-semibold">{{ n }} unit{{ '' if n == 1 else 's' }}</span></li>{% endfor %}
+      </ul>
+      {% if component in ['Plasma', 'Platelets'] %}<p class="small text-body-secondary">Plasma follows the reverse rule: AB plasma suits everyone. (Platelets are simplified to the same rule here.)</p>{% endif %}
+      {% if current_user.hospital.is_verified %}
+      <a class="btn btn-blood" href="{{ url_for('hospital.new_request', blood_group=group, component=component) }}">Request {{ group }} {{ component|lower }}</a>
+      {% endif %}
+    {% endif %}
+  </div></div></div>
+</div>
+{% endblock %}

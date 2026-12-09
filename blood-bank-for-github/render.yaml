@@ -1,0 +1,15 @@
+# Render Blueprint: free hosting for the Digital Blood Bank.
+# On Render: New > Blueprint > pick this GitHub repository > Apply.
+services:
+  - type: web
+    name: digital-blood-bank
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SESSION_COOKIE_SECURE
+        value: "1"
+      - key: SESSION_COOKIE_SAMESITE
+        value: Lax

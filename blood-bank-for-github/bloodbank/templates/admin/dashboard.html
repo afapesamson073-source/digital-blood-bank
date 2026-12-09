@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import inventory_grid, status_badge, urgency_badge, group_badge, csrf, stat_card with context %}
+{% block title %}Admin dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow"><i class="bi bi-calendar3"></i> {{ today.strftime('%A %d %B %Y') }}</div>
+    <h1>Blood bank dashboard</h1>
+    <p>Here's what needs your attention today.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-secondary" href="{{ url_for('admin.donations') }}"><i class="bi bi-droplet me-1"></i> Record donation</a>
+    <a class="btn btn-blood" href="{{ url_for('admin.inventory') }}"><i class="bi bi-plus-lg me-1"></i> Add stock</a>
+  </div>
+</div>
+
+{% if low_stock or stats.unverified_hospitals or expiring %}
+<div class="row g-2 mb-3">
+  {% if low_stock %}<div class="col-md"><div class="alert alert-danger mb-0 h-100"><i class="bi bi-exclamation-triangle"></i> <strong>Low stock</strong> (under {{ threshold }} units): {{ low_stock|join(', ') }}</div></div>{% endif %}
+  {% if expiring %}<div class="col-md"><div class="alert alert-warning mb-0 h-100"><i class="bi bi-clock-history"></i> <strong>{{ expiring|sum(attribute='units') }} unit(s)</strong> expire within 7 days. <a href="{{ url_for('admin.inventory') }}">Review</a></div></div>{% endif %}
+  {% if stats.unverified_hospitals %}<div class="col-md"><div class="alert alert-info mb-0 h-100"><i class="bi bi-hospital"></i> <strong>{{ stats.unverified_hospitals }}</strong> hospital(s) awaiting verification. <a href="{{ url_for('admin.hospitals') }}">Review</a></div></div>{% endif %}
+</div>
+{% endif %}
+{% if emails_waiting %}<div class="alert alert-secondary py-2 small"><i class="bi bi-envelope"></i> {{ emails_waiting }} email alert(s) were saved but not sent because email isn't set up yet. <a href="{{ url_for('admin.emails') }}">Email outbox</a></div>{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">{{ stat_card('Units in stock', stats.units, 'bi-droplet-fill', 'red', url_for('admin.inventory'), 'All components, all branches') }}</div>
+  <div class="col-sm-6 col-lg-3">{{ stat_card('Pending requests', stats.pending_requests, 'bi-inbox-fill', 'amber', url_for('admin.requests', status='Pending'), 'Waiting for a decision') }}</div>
+  <div class="col-sm-6 col-lg-3">{{ stat_card('Registered donors', stats.donors, 'bi-people-fill', 'blue', url_for('admin.donors'), stats.available_donors ~ ' available now') }}</div>
+  <div class="col-sm-6 col-lg-3">{{ stat_card('Donations, last 30 days', stats.donations_30d, 'bi-heart-pulse-fill', 'green', url_for('admin.donations'), 'Recorded by staff') }}</div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body">
+    <div class="d-flex justify-content-between"><h2 class="h5">Stock by group <small class="text-body-secondary fs-6">all components</small></h2><a href="{{ url_for('admin.inventory') }}" class="small">Manage</a></div>
+    {{ inventory_grid(summary, threshold) }}
+  </div></div></div>
+  <div class="col-lg-8"><div class="card h-100"><div class="card-body">
+    <div class="d-flex justify-content-between"><h2 class="h5">Pending requests</h2><a href="{{ url_for('admin.requests', status='Pending') }}" class="small">View all</a></div>
+    {% if pending %}
+    <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+      <thead><tr><th>#</th><th>Hospital</th><th>Group</th><th>Units</th><th>Urgency</th><th>In stock</th><th></th></tr></thead>
+      <tbody>{% for r in pending %}<tr>
+        {% set have = matrix[r.component][r.blood_group] %}
+        <td class="text-body-secondary">{{ r.id }}</td><td class="fw-semibold" style="min-width: 11rem">{{ r.hospital.name }}</td><td>{{ group_badge(r.blood_group) }}{% if r.component != 'Whole Blood' %}<div class="small text-body-secondary">{{ r.component }}</div>{% endif %}</td><td>{{ r.units }}</td><td>{{ urgency_badge(r.urgency) }}</td>
+        <td class="{{ 'text-danger fw-semibold' if have < r.units }}">{{ have }}</td>
+        <td class="text-nowrap">
+          {% if have < r.units %}
+          <a class="btn btn-sm btn-blood" href="{{ url_for('admin.appeals', request_id=r.id) }}" title="Not enough stock: alert matching donors"><i class="bi bi-megaphone"></i> Appeal</a>
+          {% else %}
+          <form class="d-inline" method="post" action="{{ url_for('admin.process_request', req_id=r.id, action='approve') }}">{{ csrf() }}<button class="btn btn-sm btn-success">Approve</button></form>
+          {% endif %}
+          <form class="d-inline" method="post" action="{{ url_for('admin.process_request', req_id=r.id, action='reject') }}" data-confirm="Reject request #{{ r.id }}?">{{ csrf() }}<button class="btn btn-sm btn-outline-danger">Reject</button></form>
+        </td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<div class="empty-state"><i class="bi bi-check2-circle"></i>No pending requests. All caught up!</div>{% endif %}
+  </div></div></div>
+
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <div class="d-flex justify-content-between"><h2 class="h5">Today's donation appointments</h2><a href="{{ url_for('admin.appointments', view='today') }}" class="small">Manage</a></div>
+    {% if todays_appointments %}
+    <table class="table table-sm align-middle mb-0"><thead><tr><th>Time</th><th>Donor</th><th>Group</th><th>Site</th></tr></thead><tbody>
+      {% for a in todays_appointments %}<tr><td>{{ a.time_slot }}</td><td>{{ a.donor.full_name }}</td><td>{{ group_badge(a.donor.blood_group) }}</td><td class="small">{{ a.site }}</td></tr>{% endfor %}
+    </tbody></table>
+    {% else %}<p class="text-body-secondary mb-0">No appointments booked for today.</p>{% endif %}
+  </div></div></div>
+
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <div class="d-flex justify-content-between"><h2 class="h5">Open emergency appeals</h2><a href="{{ url_for('admin.appeals') }}" class="small">New appeal</a></div>
+    {% if open_appeals %}
+    <table class="table table-sm align-middle mb-0"><thead><tr><th>#</th><th>Needed</th><th>Where</th><th>Notified</th><th>Can help</th></tr></thead><tbody>
+      {% for a in open_appeals %}<tr><td><a href="{{ url_for('admin.appeal_detail', appeal_id=a.id) }}">{{ a.id }}</a></td><td>{{ a.units_needed }} × {{ group_badge(a.blood_group) }}</td>
+        <td>{{ a.city or 'All cities' }}</td><td>{{ a.donors_notified }}</td><td><span class="pill tone-green">{{ a.yes_count }} donor{{ '' if a.yes_count == 1 else 's' }}</span></td></tr>{% endfor %}
+    </tbody></table>
+    {% else %}<p class="text-body-secondary mb-0">No open appeals. When stock is too low for a request, use <strong>Appeal</strong> to alert matching donors.</p>{% endif %}
+  </div></div></div>
+</div>
+{% endblock %}

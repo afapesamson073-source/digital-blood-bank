@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, group_select with context %}
+{% block title %}New blood request{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+<div class="card"><div class="card-body p-4">
+  <h1 class="h4 mb-3">Submit a blood request</h1>
+  <form method="post" class="row g-3">
+    {{ csrf() }}
+    <div class="col-12"><label class="form-label">Blood component</label>
+      <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-2">
+        {% for c in COMPONENTS %}<div class="col">
+          <input type="radio" class="btn-check" name="component" id="comp{{ loop.index }}" value="{{ c }}" {{ 'checked' if (form.component or 'Whole Blood') == c }}>
+          <label class="btn btn-outline-secondary w-100 h-100 text-start" for="comp{{ loop.index }}"><strong>{{ c }}</strong><br><small>{{ component_help[c] }}</small></label>
+        </div>{% endfor %}
+      </div></div>
+    <div class="col-md-4"><label class="form-label" for="blood_group">Patient's blood group</label>{{ group_select(selected=form.blood_group) }}</div>
+    <div class="col-md-4"><label class="form-label" for="units">Units required</label>
+      <input class="form-control" type="number" min="1" max="50" id="units" name="units" value="{{ form.units or 1 }}" required></div>
+    <div class="col-md-4"><label class="form-label" for="urgency">Urgency</label>
+      <select class="form-select" id="urgency" name="urgency" required>
+        {% for u in urgency_levels %}<option {{ 'selected' if form.urgency == u }}>{{ u }}</option>{% endfor %}</select></div>
+    <div class="col-md-6"><label class="form-label" for="patient_reference">Patient reference</label>
+      <input class="form-control" id="patient_reference" name="patient_reference" value="{{ form.patient_reference or '' }}" placeholder="Internal ID, not patient name">
+      <div class="form-text">Use your hospital's internal reference. Do not enter patient names.</div></div>
+    <div class="col-md-6"><label class="form-label" for="required_by">Required by</label>
+      <input class="form-control" type="date" id="required_by" name="required_by" value="{{ form.required_by or '' }}"></div>
+    <div class="col-12"><label class="form-label" for="reason">Clinical reason</label>
+      <input class="form-control" id="reason" name="reason" value="{{ form.reason or '' }}" placeholder="e.g. Elective surgery, trauma"></div>
+    <div class="col-12"><button class="btn btn-blood">Submit request</button>
+      <a href="{{ url_for('hospital.requests') }}" class="btn btn-link">Cancel</a></div>
+  </form>
+</div></div>
+</div></div>
+{% endblock %}

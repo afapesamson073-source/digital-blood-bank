@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import inventory_grid with context %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h3 mb-0">Reports</h1>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-blood btn-sm" href="{{ url_for('admin.monthly_report') }}"><i class="bi bi-file-earmark-pdf"></i> Monthly report (PDF)</a>
+    <div class="btn-group btn-group-sm">
+      {% for k in ['donors','donations','requests','inventory','appointments'] %}<a class="btn btn-outline-secondary" href="{{ url_for('admin.export_csv', kind=k) }}"><i class="bi bi-download"></i> {{ k|capitalize }}</a>{% endfor %}
+    </div>
+  </div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <h2 class="h5">Units donated vs issued, last 6 months</h2>
+    <div class="d-flex gap-3 small mb-2" aria-hidden="true">
+      <span><span class="legend-swatch" style="background:var(--series-1)"></span> Donated</span>
+      <span><span class="legend-swatch" style="background:var(--series-2)"></span> Issued</span></div>
+    <div class="chart-box"><canvas id="monthlyChart" role="img" aria-label="Bar chart of units donated and issued per month for the last 6 months"></canvas></div>
+    <details class="mt-2 small"><summary>Show as table</summary>
+      <table class="table table-sm mb-0 mt-1"><thead><tr><th>Month</th><th class="text-end">Donated</th><th class="text-end">Issued</th></tr></thead>
+        {% for m in monthly %}<tr><td>{{ m.label }}</td><td class="text-end">{{ m.donated }}</td><td class="text-end">{{ m.issued }}</td></tr>{% endfor %}</table>
+    </details>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <h2 class="h5">Current stock</h2>{{ inventory_grid(inventory) }}
+  </div></div></div>
+  <div class="col-md-6 col-lg-4"><div class="card h-100"><div class="card-body">
+    <h2 class="h5">Registered donors by blood group</h2>
+    <div class="chart-box chart-box-sm"><canvas id="donorChart" role="img" aria-label="Bar chart of registered donors by blood group"></canvas></div>
+    <details class="mt-2 small"><summary>Show as table</summary>
+      <table class="table table-sm mb-0 mt-1">{% for g, n in donors_by_group.items() %}<tr><td>{{ g }}</td><td class="text-end">{{ n }}</td></tr>{% endfor %}</table>
+    </details>
+  </div></div></div>
+  <div class="col-md-6 col-lg-4"><div class="card h-100"><div class="card-body">
+    <h2 class="h5">Requests by status</h2>
+    <table class="table table-sm mb-0">{% for s, n in requests_by_status.items() %}<tr><td>{{ s }}</td><td class="text-end fw-semibold">{{ n }}</td></tr>{% endfor %}
+      <tr class="border-top"><td>Total</td><td class="text-end fw-semibold">{{ requests_by_status.values()|sum }}</td></tr></table>
+  </div></div></div>
+  <div class="col-lg-4"><div class="card h-100"><div class="card-body">
+    <h2 class="h5">Top requesting hospitals</h2>
+    {% if top_hospitals %}
+    <table class="table table-sm mb-0"><thead><tr><th>Hospital</th><th class="text-end">Requests</th><th class="text-end">Units</th></tr></thead>
+      {% for name, count, units in top_hospitals %}<tr><td>{{ name }}</td><td class="text-end">{{ count }}</td><td class="text-end">{{ units }}</td></tr>{% endfor %}</table>
+    {% else %}<p class="text-muted mb-0">No requests yet.</p>{% endif %}
+  </div></div></div>
+  <div class="col-md-6 col-lg-4"><div class="card h-100"><div class="card-body">
+    <h2 class="h5">Donation appointments</h2>
+    <table class="table table-sm mb-2">{% for s, n in appts_by_status.items() %}<tr><td>{{ s }}</td><td class="text-end fw-semibold">{{ n }}</td></tr>{% endfor %}</table>
+    <div class="small text-body-secondary">Attendance rate: <strong>{{ show_rate ~ '%' if show_rate is not none else 'n/a' }}</strong> (completed out of completed + no-shows)</div>
+  </div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.js') }}"></script>
+<script>
+(function () {
+  const monthly = {{ monthly|tojson }};
+  const donors = {{ donors_by_group|tojson }};
+  const charts = [];
+  function token(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function base(yTitle) {
+    return {
+      responsive: true, maintainAspectRatio: false, animation: false,
+      interaction: {mode: 'index', intersect: false},
+      plugins: {legend: {display: false},
+                tooltip: {backgroundColor: token('--surface'), titleColor: token('--bs-body-color'),
+                          bodyColor: token('--bs-body-color'), borderColor: token('--line'), borderWidth: 1, padding: 10}},
+      scales: {
+        x: {grid: {display: false}, ticks: {color: token('--muted')}, border: {color: token('--line')}},
+        y: {beginAtZero: true, ticks: {precision: 0, color: token('--muted')}, grid: {color: token('--line')},
+            border: {display: false}, title: {display: true, text: yTitle, color: token('--muted')}}
+      }
+    };
+  }
+  function bar(label, data, colorVar) {
+    return {label, data, backgroundColor: token(colorVar), borderRadius: {topLeft: 4, topRight: 4},
+            borderSkipped: 'start', categoryPercentage: 0.7, barPercentage: 0.9, maxBarThickness: 28};
+  }
+  function draw() {
+    charts.forEach(c => c.destroy()); charts.length = 0;
+    charts.push(new Chart(document.getElementById('monthlyChart'), {type: 'bar',
+      data: {labels: monthly.map(m => m.label),
+             datasets: [bar('Donated', monthly.map(m => m.donated), '--series-1'),
+                        bar('Issued', monthly.map(m => m.issued), '--series-2')]},
+      options: base('Units')}));
+    charts.push(new Chart(document.getElementById('donorChart'), {type: 'bar',
+      data: {labels: Object.keys(donors), datasets: [bar('Donors', Object.values(donors), '--series-1')]},
+      options: base('Donors')}));
+  }
+  draw();
+  // Redraw with the right colours when light/dark mode changes
+  new MutationObserver(draw).observe(document.documentElement, {attributes: true, attributeFilter: ['data-bs-theme']});
+})();
+</script>
+{% endblock %}

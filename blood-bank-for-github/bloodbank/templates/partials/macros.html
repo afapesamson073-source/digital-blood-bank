@@ -1,0 +1,55 @@
+{% macro status_badge(status) -%}
+  {% set tones = {'Pending': 'amber', 'Approved': 'blue', 'Fulfilled': 'green', 'Rejected': 'red', 'Cancelled': 'gray'} %}
+  <span class="pill tone-{{ tones.get(status, 'gray') }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro urgency_badge(u) -%}
+  {% if u == 'Emergency' %}<span class="pill pill-icon pill-solid-red"><i class="bi bi-lightning-charge-fill"></i>{{ u }}</span>
+  {% elif u == 'Urgent' %}<span class="pill pill-icon tone-amber"><i class="bi bi-exclamation-circle-fill"></i>{{ u }}</span>
+  {% else %}<span class="pill tone-gray">{{ u }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro group_badge(g) -%}
+  <span class="badge blood-group">{{ g }}</span>
+{%- endmacro %}
+
+{% macro stat_card(label, value, icon, tone='red', link=None, sub=None) -%}
+{% if link %}<a class="card stat-card text-decoration-none text-reset" href="{{ link }}">{% else %}<div class="card stat-card">{% endif %}
+  <div class="card-body">
+    <span class="stat-icon tone-{{ tone }}"><i class="bi {{ icon }}"></i></span>
+    <div class="min-w-0">
+      <div class="stat-label">{{ label }}</div>
+      <div class="stat-value">{{ value }}</div>
+      {% if sub %}<div class="stat-sub">{{ sub }}</div>{% endif %}
+      {{ caller() if caller }}
+    </div>
+  </div>
+{% if link %}</a>{% else %}</div>{% endif %}
+{%- endmacro %}
+
+{% macro inventory_grid(summary, low=5, full=40) -%}
+<div class="row row-cols-2 row-cols-sm-4 g-2">
+  {% for g, n in summary.items() %}
+  <div class="col">
+    <div class="stock-tile {% if n == 0 %}stock-empty{% elif n < low %}stock-low{% endif %}" title="{{ g }}: {{ n }} unit{{ '' if n == 1 else 's' }}">
+      <div class="stock-head">
+        <span class="stock-group"><i class="bi bi-droplet-fill"></i>{{ g }}</span>
+        {% if n == 0 %}<span class="stock-flag">Out</span>{% elif n < low %}<span class="stock-flag">Low</span>{% endif %}
+      </div>
+      <div class="stock-units">{{ n }}</div>
+      <div class="stock-label">unit{{ '' if n == 1 else 's' }}</div>
+      <div class="stock-meter"><span style="width: {{ [((n / full) * 100)|round|int, 100]|min if n else 0 }}%"></span></div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{%- endmacro %}
+
+{% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endmacro %}
+
+{% macro group_select(name='blood_group', selected='', required=true, any_label=none) -%}
+<select class="form-select" name="{{ name }}" id="{{ name }}" {{ 'required' if required }}>
+  <option value="">{{ any_label or 'Select…' }}</option>
+  {% for g in BLOOD_GROUPS %}<option value="{{ g }}" {{ 'selected' if g == selected }}>{{ g }}</option>{% endfor %}
+</select>
+{%- endmacro %}

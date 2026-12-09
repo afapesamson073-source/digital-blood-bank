@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, group_badge with context %}
+{% block title %}Donations{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Donations</h1>
+  <a href="{{ url_for('admin.export_csv', kind='donations') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-download"></i> Export CSV</a>
+</div>
+<div class="row g-4">
+  <div class="col-lg-4"><div class="card"><div class="card-body">
+    <h2 class="h5">Record a donation</h2>
+    <form method="post" class="row g-2">
+      {{ csrf() }}
+      <div class="col-12"><label class="form-label small" for="donor_id">Donor</label>
+        <select class="form-select" id="donor_id" name="donor_id" required><option value="">Select donor…</option>
+          {% for d in donors %}<option value="{{ d.id }}" {{ 'selected' if d.id == preselect }}>{{ d.full_name }} ({{ d.blood_group }}, {{ d.city }}){{ ' — not yet eligible' if not d.is_eligible }}</option>{% endfor %}
+        </select></div>
+      <div class="col-6"><label class="form-label small">Date</label><input class="form-control" type="date" name="donation_date" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}"></div>
+      <div class="col-6"><label class="form-label small">Units</label><input class="form-control" type="number" name="units" min="1" max="2" value="1"></div>
+      <div class="col-12"><label class="form-label small" for="bank_id">Store at branch</label>
+        <select class="form-select" id="bank_id" name="bank_id">{% for b in banks %}<option value="{{ b.id }}">{{ b.name }}</option>{% endfor %}</select></div>
+      <div class="col-12"><label class="form-label small">Location</label><input class="form-control" name="location" value="Central Blood Bank"></div>
+      <div class="col-12"><label class="form-label small">Notes</label><input class="form-control" name="notes" placeholder="Screening notes, Hb level…"></div>
+      <div class="col-12">
+        <div class="form-check"><input class="form-check-input" type="checkbox" id="add_to_inventory" name="add_to_inventory" value="1" checked
+            onchange="document.getElementById('ati_off').disabled = this.checked">
+          <input type="hidden" id="ati_off" name="add_to_inventory" value="0" disabled>
+          <label class="form-check-label small" for="add_to_inventory">Add to inventory (passed screening)</label></div>
+        <div class="form-check"><input class="form-check-input" type="checkbox" id="override" name="override" value="1">
+          <label class="form-check-label small" for="override">Override eligibility interval</label></div>
+      </div>
+      <div class="col-12"><button class="btn btn-blood">Record donation</button></div>
+    </form>
+  </div></div></div>
+  <div class="col-lg-8"><div class="card"><div class="card-body">
+    <h2 class="h5">Recent donations</h2>
+    {% if donations %}
+    <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+      <thead><tr><th>Date</th><th>Donor</th><th>Group</th><th>Units</th><th>Location</th><th>Stock batch</th></tr></thead>
+      <tbody>{% for d in donations %}<tr>
+        <td>{{ d.donation_date|dt }}</td><td><a href="{{ url_for('admin.donor_detail', donor_id=d.donor.id) }}">{{ d.donor.full_name }}</a></td>
+        <td>{{ group_badge(d.donor.blood_group) }}</td><td>{{ d.units }}</td><td>{{ d.location or '—' }}</td>
+        <td class="small">{% if d.inventory_batch %}#{{ d.inventory_batch.id }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="text-muted mb-0">No donations recorded.</p>{% endif %}
+  </div></div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import group_select, group_badge with context %}
+{% block title %}Donors{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Donor records</h1>
+  <a href="{{ url_for('admin.export_csv', kind='donors') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-download"></i> Export CSV</a>
+</div>
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-5"><input class="form-control" name="q" value="{{ term }}" placeholder="Search name, city or email"></div>
+  <div class="col-md-3">{{ group_select(selected=group, required=false, any_label='All groups') }}</div>
+  <div class="col-md-2"><button class="btn btn-outline-secondary w-100">Filter</button></div>
+</form>
+<div class="card"><div class="card-body">
+<p class="small text-muted">{{ donors|length }} donor(s)</p>
+<div class="table-responsive"><table class="table table-hover align-middle mb-0">
+  <thead><tr><th>Name</th><th>Group</th><th>City</th><th>Phone</th><th>Donations</th><th>Last donation</th><th>Available</th><th>Consent</th><th>Account</th></tr></thead>
+  <tbody>{% for d in donors %}<tr>
+    <td><a href="{{ url_for('admin.donor_detail', donor_id=d.id) }}">{{ d.full_name }}</a></td>
+    <td>{{ group_badge(d.blood_group) }}</td><td>{{ d.city }}</td><td>{{ d.phone }}</td><td>{{ d.donations|length }}</td>
+    <td>{{ d.last_donation_date|dt }}</td>
+    <td>{{ '✓' if d.is_available else '—' }}</td><td>{{ '✓' if d.consent_to_contact else '—' }}</td>
+    <td>{% if d.user.is_active_account %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Deactivated</span>{% endif %}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+</div></div>
+{% endblock %}

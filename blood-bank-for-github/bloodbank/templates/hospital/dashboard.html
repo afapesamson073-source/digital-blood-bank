@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import inventory_grid, status_badge, urgency_badge, group_badge, stat_card with context %}
+{% block title %}Hospital dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="eyebrow"><i class="bi bi-hospital"></i> Hospital</div>
+    <h1>{{ hospital.name }}</h1>
+    <p class="d-flex flex-wrap align-items-center gap-2"><span><i class="bi bi-geo-alt"></i> {{ hospital.city }}</span><span>·</span><span>Reg. {{ hospital.registration_number }}</span>
+      {% if hospital.is_verified %}<span class="pill pill-icon tone-green"><i class="bi bi-patch-check-fill"></i> Verified</span>{% else %}<span class="pill tone-amber">Awaiting verification</span>{% endif %}</p>
+  </div>
+  {% if hospital.is_verified %}
+  <div class="d-flex flex-wrap gap-2"><a href="{{ url_for('hospital.search_donors') }}" class="btn btn-outline-secondary"><i class="bi bi-search me-1"></i> Find donors</a>
+    <a href="{{ url_for('hospital.new_request') }}" class="btn btn-blood"><i class="bi bi-plus-lg me-1"></i> New blood request</a></div>
+  {% endif %}
+</div>
+{% include "hospital/_unverified.html" %}
+
+<div class="row g-3 mb-4">
+  {% for s, tone, icon in [('Pending','amber','bi-hourglass-split'),('Approved','blue','bi-check2-circle'),('Fulfilled','green','bi-truck'),('Rejected','red','bi-x-circle')] %}
+  <div class="col-6 col-lg-3">{{ stat_card(s ~ ' requests', counts.get(s, 0), icon, tone, url_for('hospital.requests')) }}</div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <div class="d-flex justify-content-between"><h2 class="h5">Available blood stock</h2><a href="{{ url_for('hospital.inventory') }}" class="small">Check compatibility</a></div>
+    {{ inventory_grid(inventory) }}
+  </div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <div class="d-flex justify-content-between"><h2 class="h5">Recent requests</h2><a href="{{ url_for('hospital.requests') }}" class="small">View all</a></div>
+    {% if recent %}
+    <table class="table table-sm align-middle mb-0"><thead><tr><th>#</th><th>Group</th><th>Units</th><th>Urgency</th><th>Status</th></tr></thead><tbody>
+    {% for r in recent %}<tr><td>{{ r.id }}</td><td>{{ group_badge(r.blood_group) }}</td><td>{{ r.units }}</td><td>{{ urgency_badge(r.urgency) }}</td><td>{{ status_badge(r.status) }}</td></tr>{% endfor %}
+    </tbody></table>
+    {% else %}<div class="empty-state"><i class="bi bi-inbox"></i>No requests yet.{% if hospital.is_verified %} <a href="{{ url_for('hospital.new_request') }}">Make your first request</a>{% endif %}</div>{% endif %}
+  </div></div></div>
+</div>
+{% endblock %}

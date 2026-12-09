@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, group_select, group_badge with context %}
+{% block title %}Inventory{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h3 mb-0">Blood inventory</h1>
+  <div class="d-flex flex-wrap gap-2">
+    <form method="get" action="{{ url_for('admin.trace') }}" class="d-flex gap-1">
+      <input class="form-control form-control-sm" name="code" placeholder="Bag code, e.g. DBB-000012" aria-label="Bag code" style="width:13rem">
+      <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-qr-code-scan"></i> Trace</button>
+    </form>
+    <a href="{{ url_for('admin.transfers') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left-right"></i> Transfer</a>
+    <a href="{{ url_for('admin.export_csv', kind='inventory') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-download"></i> Export CSV</a>
+  </div>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+  <input type="hidden" name="show" value="{{ show }}">
+  <div class="col-sm-6 col-md-4"><select class="form-select" name="bank" onchange="this.form.submit()" aria-label="Branch">
+    <option value="">All branches</option>
+    {% for b in banks %}<option value="{{ b.id }}" {{ 'selected' if b.id == bank_id }}>{{ b.name }}</option>{% endfor %}</select></div>
+  <div class="col-sm-6 col-md-3"><select class="form-select" name="component" onchange="this.form.submit()" aria-label="Component">
+    <option value="">All components</option>
+    {% for c in COMPONENTS %}<option {{ 'selected' if c == component }}>{{ c }}</option>{% endfor %}</select></div>
+</form>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-7"><div class="card h-100"><div class="card-body">
+    <h2 class="h5">Usable stock {% if bank_id %}at this branch{% else %}across all branches{% endif %}</h2>
+    <div class="table-responsive"><table class="table table-sm align-middle text-center mb-0 stock-matrix">
+      <thead><tr><th class="text-start">Component</th>{% for g in BLOOD_GROUPS %}<th>{{ g }}</th>{% endfor %}<th>Total</th></tr></thead>
+      <tbody>{% for c, row in matrix.items() %}<tr>
+        <th class="text-start fw-semibold">{{ c }}<div class="small text-body-secondary fw-normal">keeps {{ shelf_lives[c] }} days</div></th>
+        {% for g in BLOOD_GROUPS %}{% set n = row[g] %}<td class="{{ 'stock-cell-empty' if n == 0 else ('stock-cell-low' if n < 5 else '') }}">{{ n }}</td>{% endfor %}
+        <td class="fw-semibold">{{ row.values()|sum }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <div class="small text-body-secondary mt-2"><span class="legend-swatch stock-cell-low"></span> under 5 units &nbsp; <span class="legend-swatch stock-cell-empty"></span> none</div>
+  </div></div></div>
+  <div class="col-lg-5"><div class="card h-100"><div class="card-body">
+    <h2 class="h5">Add stock</h2>
+    <p class="small text-body-secondary">For units received from other sources. Donations recorded on the Donations or Appointments page are added automatically.</p>
+    <form method="post" class="row g-2">
+      {{ csrf() }}
+      <div class="col-6"><label class="form-label small" for="blood_group">Blood group</label>{{ group_select() }}</div>
+      <div class="col-6"><label class="form-label small" for="add_component">Component</label>
+        <select class="form-select" id="add_component" name="component">{% for c in COMPONENTS %}<option>{{ c }}</option>{% endfor %}</select></div>
+      <div class="col-6"><label class="form-label small" for="add_units">Units</label><input class="form-control" id="add_units" type="number" name="units" min="1" max="500" required></div>
+      <div class="col-6"><label class="form-label small" for="add_bank">Branch</label>
+        <select class="form-select" id="add_bank" name="bank_id">{% for b in banks %}<option value="{{ b.id }}" {{ 'selected' if b.id == bank_id }}>{{ b.name }}</option>{% endfor %}</select></div>
+      <div class="col-6"><label class="form-label small" for="add_collected">Collected</label><input class="form-control" id="add_collected" type="date" name="collection_date" value="{{ today.isoformat() }}"></div>
+      <div class="col-6"><label class="form-label small" for="add_expiry">Expires</label><input class="form-control" id="add_expiry" type="date" name="expiry_date">
+        <div class="form-text">Leave blank to use the component's shelf life</div></div>
+      <div class="col-12"><label class="form-label small" for="add_source">Source</label><input class="form-control" id="add_source" name="source" placeholder="e.g. Regional transfer"></div>
+      <div class="col-12"><button class="btn btn-blood">Add batch</button></div>
+    </form>
+  </div></div></div>
+</div>
+
+<div class="card"><div class="card-body">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+    <ul class="nav nav-pills">
+      {% for key, label in [('active','In date'),('expired','Expired'),('all','All batches')] %}
+      <li class="nav-item"><a class="nav-link {{ 'active' if show == key }}" href="{{ url_for('admin.inventory', show=key, bank=bank_id, component=component) }}">{{ label }}</a></li>{% endfor %}
+    </ul>
+    {% if show == 'expired' and batches %}
+    <form method="post" action="{{ url_for('admin.discard_expired') }}" data-confirm="Discard all expired units?">{{ csrf() }}
+      <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Discard all expired</button></form>{% endif %}
+  </div>
+  {% if batches %}
+  <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Bag code</th><th>Group</th><th>Component</th><th>Branch</th><th>Expires</th><th>Source</th><th style="width:20rem">Units / expiry</th><th></th></tr></thead>
+    <tbody>{% for b in batches %}
+    {% set days_left = (b.expiry_date - today).days %}
+    <tr class="{{ 'table-danger' if b.is_expired else ('table-warning' if days_left <= 3 and b.units > 0 else '') }}">
+      <td class="text-nowrap"><a href="{{ url_for('admin.trace', code=b.code) }}">{{ b.code }}</a></td>
+      <td>{{ group_badge(b.blood_group) }}</td><td class="small">{{ b.component }}</td>
+      <td class="small">{{ b.bank.name if b.bank else '—' }}</td>
+      <td class="text-nowrap">{{ b.expiry_date|dt }} <span class="small text-body-secondary">{% if b.is_expired %}(expired){% else %}({{ days_left }}d){% endif %}</span></td>
+      <td class="small">{{ b.source or '' }}</td>
+      <td><form method="post" action="{{ url_for('admin.update_batch', batch_id=b.id) }}" class="d-flex gap-1">{{ csrf() }}
+        <input class="form-control form-control-sm" style="width:4.5rem" type="number" min="0" name="units" value="{{ b.units }}" aria-label="Units">
+        <input class="form-control form-control-sm" type="date" name="expiry_date" value="{{ b.expiry_date.isoformat() }}" aria-label="Expiry date">
+        <button class="btn btn-sm btn-outline-secondary">Save</button></form></td>
+      <td class="text-nowrap">
+        <a class="btn btn-sm btn-link" href="{{ url_for('admin.batch_label', batch_id=b.id) }}" title="Print QR label"><i class="bi bi-qr-code"></i></a>
+        {% if b.units > 0 %}<form class="d-inline" method="post" action="{{ url_for('admin.update_batch', batch_id=b.id) }}" data-confirm="Discard bag {{ b.code }}?">{{ csrf() }}
+        <input type="hidden" name="action" value="discard"><button class="btn btn-sm btn-link text-danger" title="Discard"><i class="bi bi-trash"></i></button></form>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="text-body-secondary mb-0">No batches to show.</p>{% endif %}
+</div></div>
+{% endblock %}

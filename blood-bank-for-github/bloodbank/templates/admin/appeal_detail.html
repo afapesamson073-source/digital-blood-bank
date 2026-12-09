@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, group_badge with context %}
+{% block title %}Appeal #{{ appeal.id }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin.appeals') }}" class="small">&larr; All appeals</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center my-3 gap-2">
+  <h1 class="h3 mb-0">Appeal #{{ appeal.id }}: {{ appeal.units_needed }} × {{ appeal.blood_group }}{% if appeal.city %} in {{ appeal.city }}{% endif %}
+    {% if appeal.is_open %}<span class="badge bg-danger fs-6 align-middle">Open</span>{% else %}<span class="badge bg-secondary fs-6 align-middle">Closed</span>{% endif %}</h1>
+  <form method="post" action="{{ url_for('admin.close_appeal', appeal_id=appeal.id) }}">{{ csrf() }}
+    <button class="btn btn-outline-secondary">{{ 'Close appeal' if appeal.is_open else 'Reopen appeal' }}</button></form>
+</div>
+<div class="row g-3 mb-4">
+  <div class="col-sm-4"><div class="card stat-card"><div class="card-body"><div class="stat-label">Donors notified</div><div class="stat-value">{{ appeal.donors_notified }}</div></div></div></div>
+  <div class="col-sm-4"><div class="card stat-card"><div class="card-body"><div class="stat-label">Can donate</div><div class="stat-value text-success">{{ appeal.yes_count }}</div></div></div></div>
+  <div class="col-sm-4"><div class="card stat-card"><div class="card-body"><div class="stat-label">Linked request</div><div class="stat-value fs-5">
+    {% if appeal.request %}#{{ appeal.request.id }} · {{ appeal.request.hospital.name }}{% else %}—{% endif %}</div></div></div></div>
+</div>
+{% if appeal.message %}<p><strong>Message:</strong> {{ appeal.message }}</p>{% endif %}
+<p class="small text-body-secondary">Compatible donor groups for a {{ appeal.blood_group }} patient: {{ compatible_groups|join(', ') }}</p>
+<div class="card"><div class="card-body">
+  <h2 class="h5">Donor responses</h2>
+  {% if appeal.responses %}
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Donor</th><th>Group</th><th>City</th><th>Phone</th><th>Response</th><th>When</th><th>Appointment</th></tr></thead>
+    <tbody>{% for r in appeal.responses %}{% set appt = r.donor.upcoming_appointment %}<tr>
+      <td><a href="{{ url_for('admin.donor_detail', donor_id=r.donor.id) }}">{{ r.donor.full_name }}</a></td>
+      <td>{{ group_badge(r.donor.blood_group) }}</td><td>{{ r.donor.city }}</td><td>{{ r.donor.phone }}</td>
+      <td>{% if r.response == 'Yes' %}<span class="badge bg-success">Can donate</span>{% else %}<span class="badge bg-secondary">Not this time</span>{% endif %}</td>
+      <td class="small">{{ r.created_at|ago }}</td>
+      <td class="small">{% if appt %}{{ appt.date|dt('%a %d %b') }} {{ appt.time_slot }}{% elif r.response == 'Yes' %}<span class="text-warning-emphasis">Not booked yet: call them</span>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="text-body-secondary mb-0">No responses yet. Donors see this appeal on their dashboard.</p>{% endif %}
+</div></div>
+{% endblock %}

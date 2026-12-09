@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Email outbox{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">Email outbox</h1>
+{% if configured %}
+<div class="alert alert-success"><i class="bi bi-envelope-check"></i> Email is set up. Alerts are being sent. Demo addresses ending in <code>.local</code> are skipped.</div>
+{% else %}
+<div class="alert alert-info"><i class="bi bi-info-circle"></i> <strong>Email is not set up yet</strong>, so emails are saved here instead of being sent.
+  To send real emails for free, add a Gmail address and a Gmail app password to a <code>.env</code> file. See <em>Email alerts</em> in the README.</div>
+{% endif %}
+<div class="card"><div class="card-body">
+{% if rows %}
+<div class="accordion accordion-flush" id="mails">
+  {% for m in rows %}
+  <div class="accordion-item">
+    <h2 class="accordion-header"><button class="accordion-button collapsed gap-3" type="button" data-bs-toggle="collapse" data-bs-target="#m{{ m.id }}">
+      {% set c = 'success' if m.status == 'Sent' else ('danger' if m.status == 'Failed' else ('warning text-dark' if m.status in ['Pending', 'Sending'] else 'secondary')) %}
+      <span class="badge bg-{{ c }}">{{ m.status }}</span>
+      <span class="flex-grow-1"><strong>{{ m.subject }}</strong><br><small class="text-body-secondary">to {{ m.to_address }} · {{ m.created_at|ago }}</small></span>
+    </button></h2>
+    <div id="m{{ m.id }}" class="accordion-collapse collapse" data-bs-parent="#mails">
+      <div class="accordion-body"><pre class="mb-0 small" style="white-space:pre-wrap">{{ m.body }}</pre>
+        {% if m.error %}<div class="small text-danger mt-2">Error: {{ m.error }}</div>{% endif %}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}<p class="text-body-secondary mb-0">No emails yet.</p>{% endif %}
+</div></div>
+{% endblock %}

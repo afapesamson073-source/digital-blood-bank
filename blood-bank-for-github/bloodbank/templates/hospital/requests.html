@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, status_badge, urgency_badge, group_badge with context %}
+{% block title %}My requests{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Blood requests</h1>
+  {% if current_user.hospital.is_verified %}<a href="{{ url_for('hospital.new_request') }}" class="btn btn-blood"><i class="bi bi-plus-lg"></i> New request</a>{% endif %}
+</div>
+<div class="card"><div class="card-body">
+{% if requests %}
+<div class="table-responsive"><table class="table align-middle mb-0">
+  <thead><tr><th>#</th><th>Submitted</th><th>Group</th><th>Units</th><th>Urgency</th><th>Patient ref</th><th>Required by</th><th>Status</th><th>Blood bank note</th><th></th></tr></thead>
+  <tbody>{% for r in requests %}<tr>
+    <td>{{ r.id }}</td><td>{{ r.created_at|dt('%d %b %Y %H:%M') }}</td><td>{{ group_badge(r.blood_group) }}<div class="small text-body-secondary">{{ r.component }}</div></td><td>{{ r.units }}</td>
+    <td>{{ urgency_badge(r.urgency) }}</td><td>{{ r.patient_reference or '—' }}</td><td>{{ r.required_by|dt }}</td>
+    <td>{{ status_badge(r.status) }}</td><td class="small">{{ r.admin_note or '' }}</td>
+    <td>{% if r.status == 'Pending' %}
+      <form method="post" action="{{ url_for('hospital.cancel_request', req_id=r.id) }}" data-confirm="Cancel request #{{ r.id }}?">{{ csrf() }}
+        <button class="btn btn-sm btn-outline-danger">Cancel</button></form>{% endif %}</td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="text-muted mb-0">You have not submitted any blood requests.</p>{% endif %}
+</div></div>
+{% endblock %}

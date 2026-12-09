@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, group_select with context %}
+{% block title %}{{ donor.full_name }}{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin.donors') }}" class="small">&larr; All donors</a>
+<div class="d-flex flex-wrap justify-content-between align-items-center my-3 gap-2">
+  <h1 class="h3 mb-0">{{ donor.full_name }}</h1>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('admin.donations', donor_id=donor.id) }}" class="btn btn-blood btn-sm"><i class="bi bi-droplet"></i> Record donation</a>
+    <form method="post" action="{{ url_for('admin.toggle_user_active', user_id=donor.user.id) }}" data-confirm="{{ 'Deactivate' if donor.user.is_active_account else 'Reactivate' }} this donor account?">{{ csrf() }}
+      <button class="btn btn-sm {{ 'btn-outline-danger' if donor.user.is_active_account else 'btn-outline-success' }}">{{ 'Deactivate account' if donor.user.is_active_account else 'Reactivate account' }}</button></form>
+    <form method="post" action="{{ url_for('admin.reset_password', user_id=donor.user.id) }}" data-confirm="Reset this donor's password? A temporary password will be shown once.">{{ csrf() }}
+      <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-key"></i> Reset password</button></form>
+  </div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-6"><div class="card"><div class="card-body">
+    <h2 class="h5">Edit record</h2>
+    <form method="post" class="row g-3">
+      {{ csrf() }}
+      <div class="col-md-8"><label class="form-label">Full name</label><input class="form-control" name="full_name" value="{{ donor.full_name }}"></div>
+      <div class="col-md-4"><label class="form-label">Blood group</label>{{ group_select(selected=donor.blood_group) }}</div>
+      <div class="col-md-6"><label class="form-label">Phone</label><input class="form-control" name="phone" value="{{ donor.phone }}"></div>
+      <div class="col-md-6"><label class="form-label">City</label><input class="form-control" name="city" value="{{ donor.city }}"></div>
+      <div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="is_available" name="is_available" {{ 'checked' if donor.is_available }}>
+        <label class="form-check-label" for="is_available">Available to donate</label></div></div>
+      <div class="col-12"><button class="btn btn-outline-secondary">Save</button></div>
+    </form>
+    <hr>
+    <dl class="row small mb-0">
+      <dt class="col-5">Email</dt><dd class="col-7">{{ donor.user.email }}</dd>
+      <dt class="col-5">Age / gender</dt><dd class="col-7">{{ donor.age or '—' }} / {{ donor.gender or '—' }}</dd>
+      <dt class="col-5">Consent to contact</dt><dd class="col-7">{{ 'Yes' if donor.consent_to_contact else 'No' }}</dd>
+      <dt class="col-5">Registered</dt><dd class="col-7">{{ donor.created_at|dt }}</dd>
+      <dt class="col-5">Next eligible</dt><dd class="col-7">{{ 'Now' if donor.is_eligible else donor.next_eligible_date|dt }}</dd>
+    </dl>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card"><div class="card-body">
+    <h2 class="h5">Donation history</h2>
+    {% if donor.donations %}
+    <table class="table table-sm mb-0"><thead><tr><th>Date</th><th>Units</th><th>Location</th></tr></thead><tbody>
+      {% for d in donor.donations %}<tr><td>{{ d.donation_date|dt }}</td><td>{{ d.units }}</td><td>{{ d.location or '—' }}</td></tr>{% endfor %}
+    </tbody></table>
+    {% else %}<p class="text-muted mb-0">No donations recorded.</p>{% endif %}
+  </div></div></div>
+</div>
+{% endblock %}

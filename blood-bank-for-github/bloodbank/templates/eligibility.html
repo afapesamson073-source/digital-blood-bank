@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Can I donate?{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+<h1 class="h3">Can I donate blood?</h1>
+<p class="text-body-secondary">Answer a few quick questions for a guide. Final eligibility is always confirmed by a short health screening at the blood bank.</p>
+<div class="card"><div class="card-body">
+  <form id="quiz">
+    {% set qs = [
+      ('age', 'Are you between 18 and 65 years old?', 'yes', 'Donors must be aged 18–65.'),
+      ('weight', 'Do you weigh at least 50 kg?', 'yes', 'You need to weigh at least 50 kg to donate safely.'),
+      ('well', 'Are you feeling well today (no cold, flu, fever or sore throat)?', 'yes', 'Please wait until you have fully recovered.'),
+      ('interval', 'Has it been at least 8 weeks (56 days) since your last blood donation?', 'yes', 'Your body needs 56 days to replace the red cells from a donation.'),
+      ('pregnant', 'Are you pregnant, or have you given birth in the last 6 months?', 'no', 'Please wait until at least 6 months after giving birth.'),
+      ('tattoo', 'Have you had a tattoo, piercing or acupuncture in the last 6 months?', 'no', 'Please wait 6 months after a tattoo or piercing.'),
+      ('antibiotics', 'Have you taken antibiotics in the last 7 days?', 'no', 'Please wait 7 days after finishing a course of antibiotics.'),
+      ('surgery', 'Have you had major surgery or a blood transfusion in the last 12 months?', 'no', 'Please wait 12 months after major surgery or a transfusion.'),
+    ] %}
+    {% for key, q, good, why in qs %}
+    <div class="quiz-q" data-good="{{ good }}" data-why="{{ why }}">
+      <div class="mb-2">{{ loop.index }}. {{ q }}</div>
+      <div class="btn-group" role="group">
+        <input type="radio" class="btn-check" name="{{ key }}" id="{{ key }}_yes" value="yes">
+        <label class="btn btn-outline-secondary btn-sm px-3" for="{{ key }}_yes">Yes</label>
+        <input type="radio" class="btn-check" name="{{ key }}" id="{{ key }}_no" value="no">
+        <label class="btn btn-outline-secondary btn-sm px-3" for="{{ key }}_no">No</label>
+      </div>
+    </div>
+    {% endfor %}
+    <button class="btn btn-blood mt-3" type="submit">Check my answers</button>
+  </form>
+  <div id="result" class="mt-3" aria-live="polite"></div>
+</div></div>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('quiz').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var blockers = [], missing = 0;
+  document.querySelectorAll('.quiz-q').forEach(function (q) {
+    var picked = q.querySelector('input:checked');
+    if (!picked) { missing++; return; }
+    if (picked.value !== q.dataset.good) blockers.push(q.dataset.why);
+  });
+  var out = document.getElementById('result');
+  if (missing) {
+    out.innerHTML = '<div class="alert alert-warning mb-0">Please answer all ' + document.querySelectorAll('.quiz-q').length + ' questions.</div>';
+  } else if (!blockers.length) {
+    out.innerHTML = '<div class="alert alert-success mb-0"><h2 class="h5"><i class="bi bi-check-circle"></i> You can probably donate!</h2>' +
+      'Staff will confirm with a quick check of your health and haemoglobin level. ' +
+      '{% if current_user.is_authenticated and current_user.role == "donor" %}<a class="alert-link" href="{{ url_for("donor.appointments") }}">Book a donation</a>{% elif not current_user.is_authenticated %}<a class="alert-link" href="{{ url_for("auth.register_donor") }}">Register as a donor</a>{% endif %}</div>';
+  } else {
+    var items = blockers.map(function (b) { var li = document.createElement('li'); li.textContent = b; return li.outerHTML; }).join('');
+    out.innerHTML = '<div class="alert alert-secondary mb-0"><h2 class="h5">Not just yet</h2><ul class="mb-1">' + items +
+      '</ul>Thank you for wanting to help. Please check again later.</div>';
+  }
+  out.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+});
+</script>
+{% endblock %}

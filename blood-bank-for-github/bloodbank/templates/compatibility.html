@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Blood type compatibility{% endblock %}
+{% block content %}
+<h1 class="h3">Blood type compatibility</h1>
+<p class="text-body-secondary">Which red blood cell groups can safely be given to which patients. <strong>O−</strong> is the universal donor; <strong>AB+</strong> patients can receive from every group.</p>
+<div class="card mb-4"><div class="card-body">
+  <div class="table-responsive">
+  <table class="table table-bordered compat-table mb-0">
+    <thead><tr><th class="text-start">Patient ↓ / Donor →</th>{% for g in BLOOD_GROUPS %}<th>{{ g }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for r in BLOOD_GROUPS %}<tr>
+      <th class="text-start">{{ r }}</th>
+      {% for g in BLOOD_GROUPS %}{% if g in compatible[r] %}<td class="compat-yes" title="{{ r }} can receive {{ g }}">✓</td>{% else %}<td class="text-body-secondary" title="{{ r }} cannot receive {{ g }}">–</td>{% endif %}{% endfor %}
+    </tr>{% endfor %}</tbody>
+  </table>
+  </div>
+</div></div>
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
+  {% for g in BLOOD_GROUPS %}
+  <div class="col"><div class="card h-100"><div class="card-body">
+    <h2 class="h5 text-blood">{{ g }}</h2>
+    <div class="small"><strong>Can give to:</strong> {{ can_give_to[g]|join(', ') }}</div>
+    <div class="small"><strong>Can receive from:</strong> {{ compatible[g]|join(', ') }}</div>
+    <div class="small text-body-secondary mt-1"><strong>Plasma from:</strong> {{ plasma[g]|join(', ') }}</div>
+  </div></div></div>
+  {% endfor %}
+</div>
+
+<h2 class="h4 mt-4">Blood components</h2>
+<p class="text-body-secondary">One donation can be separated into parts that help different patients. Plasma follows the reverse rule: <strong>AB</strong> plasma suits everyone.</p>
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3">
+  {% for c, days in components.items() %}
+  <div class="col"><div class="card h-100"><div class="card-body">
+    <h3 class="h6">{{ c }}</h3>
+    <div class="small">{{ component_help[c] }}</div>
+    <div class="small text-body-secondary mt-1">Keeps for {{ days }} days{% if c == 'Plasma' %} (frozen){% endif %}</div>
+  </div></div></div>
+  {% endfor %}
+</div>
+{% endblock %}

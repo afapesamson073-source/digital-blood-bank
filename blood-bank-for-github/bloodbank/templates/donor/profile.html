@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf with context %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+<div class="card"><div class="card-body p-4">
+  <h1 class="h4 mb-3">My donor profile</h1>
+  <form method="post" class="row g-3">
+    {{ csrf() }}
+    <div class="col-md-8"><label class="form-label" for="full_name">Full name</label>
+      <input class="form-control" id="full_name" name="full_name" value="{{ donor.full_name }}" required></div>
+    <div class="col-md-4"><label class="form-label">Blood group</label>
+      <input class="form-control" value="{{ donor.blood_group }}" disabled>
+      <div class="form-text">Contact the blood bank to correct this.</div></div>
+    <div class="col-md-4"><label class="form-label" for="phone">Phone</label>
+      <input class="form-control" id="phone" name="phone" value="{{ donor.phone }}" required></div>
+    <div class="col-md-4"><label class="form-label" for="city">City / town</label>
+      <input class="form-control" id="city" name="city" value="{{ donor.city }}" required></div>
+    <div class="col-md-4"><label class="form-label" for="state">State / region</label>
+      <input class="form-control" id="state" name="state" value="{{ donor.state or '' }}"></div>
+    <div class="col-md-4"><label class="form-label" for="gender">Gender</label>
+      <select class="form-select" id="gender" name="gender"><option value="">Prefer not to say</option>
+        {% for g in ['Female','Male'] %}<option {{ 'selected' if donor.gender == g }}>{{ g }}</option>{% endfor %}</select></div>
+    <div class="col-12">
+      <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="is_available" name="is_available" {{ 'checked' if donor.is_available }}>
+        <label class="form-check-label" for="is_available">I am available to donate</label></div>
+      <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="consent_to_contact" name="consent_to_contact" {{ 'checked' if donor.consent_to_contact }}>
+        <label class="form-check-label" for="consent_to_contact">Verified hospitals may see my phone number and contact me directly</label></div>
+      <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="email_alerts" name="email_alerts" {{ 'checked' if donor.email_alerts }}>
+        <label class="form-check-label" for="email_alerts">Email me about urgent appeals, bookings and thank-you certificates</label></div>
+    </div>
+    <div class="col-12"><button class="btn btn-blood">Save changes</button>
+      <a href="{{ url_for('donor.dashboard') }}" class="btn btn-link">Cancel</a></div>
+  </form>
+</div></div>
+</div></div>
+{% endblock %}

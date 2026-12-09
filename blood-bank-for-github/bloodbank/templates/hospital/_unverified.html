@@ -1,0 +1,4 @@
+{% if not hospital.is_verified %}
+<div class="alert alert-warning"><i class="bi bi-hourglass-split"></i> <strong>Awaiting verification.</strong>
+  The blood bank administrator must verify your hospital before you can search donors or submit requests. You can still view blood stock.</div>
+{% endif %}

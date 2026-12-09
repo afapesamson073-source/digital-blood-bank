@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, status_badge, urgency_badge, group_badge with context %}
+{% block title %}Blood requests{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Blood requests</h1>
+  <a href="{{ url_for('admin.export_csv', kind='requests') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-download"></i> Export CSV</a>
+</div>
+<ul class="nav nav-pills mb-3">
+  <li class="nav-item"><a class="nav-link {{ 'active' if not status }}" href="{{ url_for('admin.requests') }}">All</a></li>
+  {% for s in statuses %}<li class="nav-item"><a class="nav-link {{ 'active' if status == s }}" href="{{ url_for('admin.requests', status=s) }}">{{ s }}</a></li>{% endfor %}
+</ul>
+<div class="card"><div class="card-body">
+{% if requests %}
+<div class="table-responsive"><table class="table align-middle mb-0">
+  <thead><tr><th>#</th><th>Submitted</th><th>Hospital</th><th>Group</th><th>Units</th><th>Urgency</th><th>Reason / ref</th><th>Status</th><th style="min-width:18rem">Action</th></tr></thead>
+  <tbody>{% for r in requests %}<tr>
+    <td>{{ r.id }}</td><td class="small">{{ r.created_at|dt('%d %b %Y %H:%M') }}{% if r.required_by %}<br><span class="text-muted">needed by {{ r.required_by|dt }}</span>{% endif %}</td>
+    <td>{{ r.hospital.name }}</td><td>{{ group_badge(r.blood_group) }}<div class="small text-body-secondary">{{ r.component }}</div></td><td>{{ r.units }}</td><td>{{ urgency_badge(r.urgency) }}</td>
+    <td class="small">{{ r.reason or '—' }}<br><span class="text-body-secondary">{{ r.patient_reference or '' }}</span></td>
+    <td>{{ status_badge(r.status) }}{% if r.admin_note %}<div class="small text-body-secondary">{{ r.admin_note }}</div>{% endif %}
+      {% if r.issues %}<div class="small">{% for i in r.issues %}<a href="{{ url_for('admin.trace', code=i.batch.code) }}" class="font-monospace">{{ i.batch.code }}</a>{{ '' if loop.last else ', ' }}{% endfor %}</div>{% endif %}</td>
+    <td>
+      {% if r.status == 'Pending' %}
+        {% set have = matrix[r.component][r.blood_group] %}
+        {% set enough = have >= r.units %}
+        <form method="post" class="d-flex gap-1" action="{{ url_for('admin.process_request', req_id=r.id, action='approve') }}">{{ csrf() }}
+          <input class="form-control form-control-sm" name="admin_note" placeholder="Note (optional)" aria-label="Note">
+          <button class="btn btn-sm btn-success" {{ 'disabled' if not enough }} title="{{ have }} in stock">Approve</button>
+          <button class="btn btn-sm btn-outline-danger" formaction="{{ url_for('admin.process_request', req_id=r.id, action='reject') }}">Reject</button>
+        </form>
+        {% if not enough %}<div class="small text-danger mt-1">Only {{ have }} unit(s) of {{ r.blood_group }} {{ r.component|lower }} in stock ·
+          <a class="link-danger fw-semibold" href="{{ url_for('admin.appeals', request_id=r.id) }}"><i class="bi bi-megaphone"></i> Appeal</a> ·
+          <a class="link-danger fw-semibold" href="{{ url_for('admin.transfers') }}"><i class="bi bi-arrow-left-right"></i> Transfer</a></div>{% endif %}
+      {% elif r.status == 'Approved' %}
+        <form method="post" action="{{ url_for('admin.process_request', req_id=r.id, action='fulfil') }}">{{ csrf() }}
+          <button class="btn btn-sm btn-outline-success"><i class="bi bi-truck"></i> Mark dispatched</button></form>
+      {% endif %}
+    </td>
+  </tr>{% endfor %}</tbody>
+</table></div>
+{% else %}<p class="text-muted mb-0">No requests{{ ' with status ' ~ status if status }}.</p>{% endif %}
+</div></div>
+{% endblock %}

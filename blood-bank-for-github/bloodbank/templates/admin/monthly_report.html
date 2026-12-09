@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Monthly report {{ start.strftime('%B %Y') }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2 d-print-none">
+  <a href="{{ url_for('admin.reports') }}" class="small">&larr; Reports</a>
+  <div class="d-flex gap-2">
+    <form method="get" class="d-flex gap-2">
+      <select name="month" class="form-select" onchange="this.form.submit()" aria-label="Month">
+        {% for m in months %}<option value="{{ m.strftime('%Y-%m') }}" {{ 'selected' if m == start }}>{{ m.strftime('%B %Y') }}</option>{% endfor %}
+      </select>
+    </form>
+    <button class="btn btn-blood text-nowrap" onclick="window.print()"><i class="bi bi-file-earmark-pdf"></i> Print / Save as PDF</button>
+  </div>
+</div>
+
+<div class="report-sheet">
+  <div class="d-flex justify-content-between align-items-start border-bottom pb-2 mb-3">
+    <div><div class="small text-uppercase text-body-secondary fw-semibold">Digital Blood Bank</div>
+      <h1 class="h3 mb-0">Monthly report: {{ start.strftime('%B %Y') }}</h1></div>
+    <div class="small text-body-secondary text-end">Generated {{ today|dt('%d %b %Y') }}<br>Period {{ start|dt }} – {{ last_day|dt }}</div>
+  </div>
+
+  <div class="row g-3 mb-3 text-center">
+    {% set units_collected = donations|sum(attribute='units') %}
+    {% for label, value in [('Donations', donations|length), ('Units collected', units_collected),
+                            ('New donors', new_donors), ('Requests received', requests|length),
+                            ('Units issued', issued.values()|sum), ('Approval rate', (approval_rate ~ '%') if approval_rate is not none else 'n/a')] %}
+    <div class="col-6 col-md-2"><div class="report-kpi"><div class="report-kpi-value">{{ value }}</div><div class="small text-body-secondary">{{ label }}</div></div></div>
+    {% endfor %}
+  </div>
+
+  <div class="row g-4">
+    <div class="col-md-6">
+      <h2 class="h6 text-uppercase text-body-secondary">Units collected by blood group</h2>
+      <table class="table table-sm"><thead><tr>{% for g in collected %}<th class="text-center">{{ g }}</th>{% endfor %}</tr></thead>
+        <tbody><tr>{% for g, n in collected.items() %}<td class="text-center">{{ n }}</td>{% endfor %}</tr></tbody></table>
+      <h2 class="h6 text-uppercase text-body-secondary mt-3">Units issued by component</h2>
+      <table class="table table-sm">{% for c, n in issued.items() %}<tr><td>{{ c }}</td><td class="text-end">{{ n }}</td></tr>{% endfor %}</table>
+    </div>
+    <div class="col-md-6">
+      <h2 class="h6 text-uppercase text-body-secondary">Requests by outcome</h2>
+      <table class="table table-sm">{% for s, n in by_status.items() %}<tr><td>{{ s }}</td><td class="text-end">{{ n }}</td></tr>{% endfor %}</table>
+      <h2 class="h6 text-uppercase text-body-secondary mt-3">Donation appointments</h2>
+      <table class="table table-sm">{% for s, n in appt_counts.items() %}<tr><td>{{ s }}</td><td class="text-end">{{ n }}</td></tr>{% endfor %}</table>
+    </div>
+    <div class="col-md-7">
+      <h2 class="h6 text-uppercase text-body-secondary">Requests by hospital</h2>
+      {% if hospitals_rows %}
+      <table class="table table-sm"><thead><tr><th>Hospital</th><th class="text-end">Requests</th><th class="text-end">Units</th><th class="text-end">Approved</th></tr></thead>
+        {% for name, r in hospitals_rows.items() %}<tr><td>{{ name }}</td><td class="text-end">{{ r.requests }}</td><td class="text-end">{{ r.units }}</td><td class="text-end">{{ r.approved }}</td></tr>{% endfor %}</table>
+      {% else %}<p class="small text-body-secondary">No requests this month.</p>{% endif %}
+    </div>
+    <div class="col-md-5">
+      <h2 class="h6 text-uppercase text-body-secondary">Emergency appeals</h2>
+      {% if appeals %}
+      <table class="table table-sm"><thead><tr><th>Needed</th><th class="text-end">Notified</th><th class="text-end">Could help</th></tr></thead>
+        {% for a in appeals %}<tr><td>{{ a.units_needed }} × {{ a.blood_group }}{% if a.city %}, {{ a.city }}{% endif %}</td><td class="text-end">{{ a.donors_notified }}</td><td class="text-end">{{ a.yes_count }}</td></tr>{% endfor %}</table>
+      {% else %}<p class="small text-body-secondary">No appeals this month.</p>{% endif %}
+    </div>
+    <div class="col-12">
+      <h2 class="h6 text-uppercase text-body-secondary">Stock on hand today (all branches)</h2>
+      <table class="table table-sm text-center"><thead><tr><th class="text-start">Component</th>{% for g in BLOOD_GROUPS %}<th>{{ g }}</th>{% endfor %}<th>Total</th></tr></thead>
+        {% for c, row in stock.items() %}<tr><td class="text-start">{{ c }}</td>{% for g in BLOOD_GROUPS %}<td>{{ row[g] }}</td>{% endfor %}<td class="fw-semibold">{{ row.values()|sum }}</td></tr>{% endfor %}</table>
+    </div>
+  </div>
+</div>
+{% endblock %}
