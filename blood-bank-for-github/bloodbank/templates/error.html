@@ -1,9 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Error {{ code }}{% endblock %}
 {% block content %}
-<div class="text-center py-5">
-  <h1 class="display-4 text-blood">{{ code }}</h1>
+<div class="c-error">
+  <img src="{{ url_for('static', filename='img/drop.svg') }}" alt="" class="c-error-drop">
+  <div class="eyebrow">Error {{ code }}</div>
+  <h1 class="c-error-code">{{ code }}</h1>
   <p class="lead">{{ message }}</p>
-  <a href="{{ url_for('main.index') }}" class="btn btn-outline-secondary">Back to home</a>
+  <div class="d-flex flex-wrap gap-2 justify-content-center">
+    <a href="{{ url_for('main.index') }}" class="btn btn-blood">Back to home</a>
+    {% if current_user.is_authenticated %}<a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-secondary">My dashboard</a>{% endif %}
+  </div>
 </div>
 {% endblock %}

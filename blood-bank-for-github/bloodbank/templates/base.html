@@ -2,14 +2,16 @@
 <html lang="en" data-bs-theme="light">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14020a">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
   <title>{% block title %}Digital Blood Bank{% endblock %} · Digital Blood Bank</title>
   <script>
     // Apply the saved light/dark theme before the page paints
     (function () {
       var t = null;
       try { t = localStorage.getItem('dbb-theme'); } catch (e) {}
-      if (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
+      // The editorial light look is the default; the sun/moon button switches to dark and is remembered.
       document.documentElement.setAttribute('data-bs-theme', t || 'light');
     })();
   </script>
@@ -17,7 +19,7 @@
   <link href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}" rel="stylesheet">
   <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
 </head>
-<body class="d-flex flex-column min-vh-100">
+<body class="d-flex flex-column min-vh-100 {{ 'has-tabbar' if current_user.is_authenticated }}">
 {% set ep = request.endpoint or '' %}
 {% macro navlink(endpoint, label, icon=None) -%}
   <li class="nav-item"><a class="nav-link {{ 'active' if ep == endpoint }}" href="{{ url_for(endpoint) }}">{% if icon %}<i class="bi {{ icon }}"></i> {% endif %}{{ label }}</a></li>
@@ -149,6 +151,7 @@
 
 <footer class="app-footer d-print-none">
   <div class="container">
+    <div class="footer-word" aria-hidden="true">Give blood.</div>
     <div class="row g-4">
       <div class="col-lg-5">
         <a class="d-inline-flex align-items-center gap-2 fw-bold text-reset mb-2" href="{{ url_for('main.index') }}"><span class="brand-mark"><i class="bi bi-droplet-fill"></i></span> Digital Blood Bank</a>
@@ -185,7 +188,69 @@
     </div>
   </div>
 </footer>
+{% if current_user.is_authenticated %}
+{% macro tab(endpoint, label, icon, badge=0, primary=false, fill=true) -%}
+  <a class="tab {{ 'active' if ep == endpoint }} {{ 'tab-primary' if primary }}" href="{{ url_for(endpoint) }}">
+    <span class="tab-icon"><i class="bi {{ icon }}{{ '-fill' if ep == endpoint and fill and not primary }}"></i>{% if badge %}<span class="tab-badge">{{ badge if badge < 100 else '99+' }}</span>{% endif %}</span>
+    <span class="tab-label">{{ label }}</span>
+  </a>
+{%- endmacro %}
+<nav class="tabbar d-lg-none d-print-none" aria-label="Main">
+  {% if current_user.role == 'donor' %}
+    {{ tab('donor.dashboard', 'Home', 'bi-house') }}
+    {{ tab('donor.appointments', 'Book', 'bi-calendar-plus', primary=true) }}
+    {{ tab('donor.history', 'Donations', 'bi-droplet') }}
+    {{ tab('main.notifications', 'Alerts', 'bi-bell', unread_count) }}
+    {{ tab('donor.profile', 'Profile', 'bi-person') }}
+  {% elif current_user.role == 'hospital' %}
+    {{ tab('hospital.dashboard', 'Home', 'bi-house') }}
+    {{ tab('hospital.search_donors', 'Donors', 'bi-search', fill=false) }}
+    {{ tab('hospital.new_request', 'Request', 'bi-plus-lg', primary=true) }}
+    {{ tab('hospital.requests', 'My requests', 'bi-inbox') }}
+    {{ tab('hospital.inventory', 'Stock', 'bi-box-seam') }}
+  {% else %}
+    {{ tab('admin.dashboard', 'Home', 'bi-house') }}
+    {{ tab('admin.requests', 'Requests', 'bi-inbox') }}
+    {{ tab('admin.inventory', 'Stock', 'bi-box-seam') }}
+    {{ tab('main.notifications', 'Alerts', 'bi-bell', unread_count) }}
+    <button class="tab" type="button" id="tabMenu" aria-label="More options"><span class="tab-icon"><i class="bi bi-grid"></i></span><span class="tab-label">More</span></button>
+  {% endif %}
+</nav>
+{% endif %}
 <script src="{{ url_for('static', filename='vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+<script>
+  // Phones: turn tables into stacked cards. Each cell gets its column name as a label.
+  document.querySelectorAll('main table.table').forEach(function (t) {
+    if (t.closest('.no-stack') || t.classList.contains('no-stack') || t.classList.contains('stock-matrix') ||
+        t.classList.contains('compat-table') || t.classList.contains('bar-table') || t.closest('.report-sheet')) return;
+    var heads = Array.prototype.map.call(t.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+    if (!heads.length) return;
+    t.classList.add('table-stack');
+    t.querySelectorAll('tbody tr').forEach(function (tr) {
+      var titled = false;
+      Array.prototype.forEach.call(tr.children, function (td, i) {
+        if (!titled && heads[i] && heads[i] !== '#' && td.colSpan === 1 && !td.querySelector('input, select, button')) {
+          td.classList.add('cell-title'); titled = true;
+        }
+        var label = heads[i] || '';
+        if (label && !td.hasAttribute('data-label')) td.setAttribute('data-label', label);
+        if (label === '#') td.classList.add('cell-id');
+        else if (label && td.querySelector('input:not([type=hidden]), select, textarea')) td.classList.add('cell-stack');
+        else if (!label) td.classList.add('cell-wide');
+      });
+    });
+  });
+  // Admin "More" tab opens the full menu
+  (function () {
+    var more = document.getElementById('tabMenu');
+    if (!more) return;
+    more.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      var nav = document.getElementById('nav');
+      bootstrap.Collapse.getOrCreateInstance(nav).toggle();
+    });
+  })();
+</script>
 <script>
   // Ask for confirmation on destructive actions
   document.querySelectorAll('form[data-confirm]').forEach(f => f.addEventListener('submit', e => {

@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Can I donate?{% endblock %}
 {% block content %}
+<div class="page-head">
+  <div><div class="eyebrow"><i class="bi bi-clipboard-check"></i> 1-minute check</div><h1>Can I donate blood?</h1>
+    <p>Answer a few quick questions for a guide. Final eligibility is always confirmed by a short health screening at the blood bank.</p></div>
+</div>
 <div class="row justify-content-center"><div class="col-lg-8">
-<h1 class="h3">Can I donate blood?</h1>
-<p class="text-body-secondary">Answer a few quick questions for a guide. Final eligibility is always confirmed by a short health screening at the blood bank.</p>
 <div class="card"><div class="card-body">
   <form id="quiz">
     {% set qs = [

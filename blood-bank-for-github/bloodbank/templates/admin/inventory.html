@@ -2,16 +2,16 @@
 {% from "partials/macros.html" import csrf, group_select, group_badge with context %}
 {% block title %}Inventory{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-  <h1 class="h3 mb-0">Blood inventory</h1>
-  <div class="d-flex flex-wrap gap-2">
+<div class="page-head">
+  <div><div class="eyebrow"><i class="bi bi-shield-plus"></i> Blood bank admin</div><h1>Blood inventory</h1></div>
+  <div class="d-flex flex-wrap gap-2 align-items-center"><div class="d-flex flex-wrap gap-2">
     <form method="get" action="{{ url_for('admin.trace') }}" class="d-flex gap-1">
       <input class="form-control form-control-sm" name="code" placeholder="Bag code, e.g. DBB-000012" aria-label="Bag code" style="width:13rem">
       <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-qr-code-scan"></i> Trace</button>
     </form>
     <a href="{{ url_for('admin.transfers') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left-right"></i> Transfer</a>
     <a href="{{ url_for('admin.export_csv', kind='inventory') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-download"></i> Export CSV</a>
-  </div>
+  </div></div>
 </div>
 
 <form method="get" class="row g-2 mb-3">

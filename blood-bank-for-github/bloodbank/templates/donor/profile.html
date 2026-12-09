@@ -2,9 +2,12 @@
 {% from "partials/macros.html" import csrf with context %}
 {% block title %}My profile{% endblock %}
 {% block content %}
-<div class="row justify-content-center"><div class="col-lg-8">
+<div class="page-head">
+  <div><div class="eyebrow"><i class="bi bi-heart-pulse"></i> Donor</div><h1>My profile</h1>
+    <p>Keep your details up to date so the blood bank can reach you when your blood group is needed.</p></div>
+</div>
+<div class="row justify-content-center"><div class="col-lg-9">
 <div class="card"><div class="card-body p-4">
-  <h1 class="h4 mb-3">My donor profile</h1>
   <form method="post" class="row g-3">
     {{ csrf() }}
     <div class="col-md-8"><label class="form-label" for="full_name">Full name</label>

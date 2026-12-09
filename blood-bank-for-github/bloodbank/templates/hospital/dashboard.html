@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/macros.html" import inventory_grid, status_badge, urgency_badge, group_badge, stat_card with context %}
+{% from "partials/macros.html" import inventory_grid, status_badge, urgency_badge, group_badge, stat_card, ticker with context %}
 {% block title %}Hospital dashboard{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -16,7 +16,8 @@
 </div>
 {% include "hospital/_unverified.html" %}
 
-<div class="row g-3 mb-4">
+{% if hospital.is_verified %}{{ ticker(inventory, cls='dash-ticker') }}{% endif %}
+<div class="row g-3 mb-4 stats-swipe">
   {% for s, tone, icon in [('Pending','amber','bi-hourglass-split'),('Approved','blue','bi-check2-circle'),('Fulfilled','green','bi-truck'),('Rejected','red','bi-x-circle')] %}
   <div class="col-6 col-lg-3">{{ stat_card(s ~ ' requests', counts.get(s, 0), icon, tone, url_for('hospital.requests')) }}</div>
   {% endfor %}

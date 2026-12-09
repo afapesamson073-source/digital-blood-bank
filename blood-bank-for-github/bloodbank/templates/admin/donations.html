@@ -2,9 +2,9 @@
 {% from "partials/macros.html" import csrf, group_badge with context %}
 {% block title %}Donations{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Donations</h1>
-  <a href="{{ url_for('admin.export_csv', kind='donations') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-download"></i> Export CSV</a>
+<div class="page-head">
+  <div><div class="eyebrow"><i class="bi bi-shield-plus"></i> Blood bank admin</div><h1>Donations</h1></div>
+  <div class="d-flex flex-wrap gap-2 align-items-center"><a href="{{ url_for('admin.export_csv', kind='donations') }}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-download"></i> Export CSV</a></div>
 </div>
 <div class="row g-4">
   <div class="col-lg-4"><div class="card"><div class="card-body">

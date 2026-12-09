@@ -41,14 +41,14 @@
 </div></div>
 {% endfor %}
 
-<div class="row g-3 mb-4">
-  <div class="col-sm-6 col-lg-3">{{ stat_card('Blood group', donor.blood_group, 'bi-droplet-fill', 'red', sub='Your type') }}</div>
-  <div class="col-sm-6 col-lg-3">{{ stat_card('Donations', donor.donations|length, 'bi-heart-pulse-fill', 'violet', sub=total_units ~ ' unit' ~ ('' if total_units == 1 else 's') ~ ' given') }}</div>
-  <div class="col-sm-6 col-lg-3">
+<div class="row g-3 mb-4 stats-swipe">
+  <div class="col-6 col-lg-3">{{ stat_card('Blood group', donor.blood_group, 'bi-droplet-fill', 'red', sub='Your type') }}</div>
+  <div class="col-6 col-lg-3">{{ stat_card('Donations', donor.donations|length, 'bi-heart-pulse-fill', 'violet', sub=total_units ~ ' unit' ~ ('' if total_units == 1 else 's') ~ ' given') }}</div>
+  <div class="col-6 col-lg-3">
     {% if donor.is_eligible %}{{ stat_card('Next eligible to donate', 'Now', 'bi-check-circle-fill', 'green', sub='You can donate today') }}
     {% else %}{{ stat_card('Next eligible to donate', donor.next_eligible_date|dt('%d %b'), 'bi-hourglass-split', 'amber', sub='56 days between donations') }}{% endif %}
   </div>
-  <div class="col-sm-6 col-lg-3">
+  <div class="col-6 col-lg-3">
     {% if appointment %}
       {% call stat_card('Next appointment', appointment.date|dt('%a %d %b'), 'bi-calendar-check-fill', 'blue', sub=appointment.time_slot ~ ' · ' ~ appointment.site) %}<a class="small fw-semibold" href="{{ url_for('donor.appointments') }}">Manage</a>{% endcall %}
     {% else %}

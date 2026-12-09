@@ -2,7 +2,9 @@
 {% from "partials/macros.html" import group_badge, status_badge with context %}
 {% block title %}Trace a bag{% endblock %}
 {% block content %}
-<h1 class="h3 mb-3">Trace a blood bag</h1>
+<div class="page-head">
+  <div><div class="eyebrow"><i class="bi bi-shield-plus"></i> Blood bank admin</div><h1>Trace a blood bag</h1></div>
+</div>
 <form method="get" class="d-flex gap-2 mb-4" style="max-width:28rem">
   <input class="form-control" name="code" value="{{ code }}" placeholder="Bag code, e.g. DBB-000012" aria-label="Bag code" autofocus>
   <button class="btn btn-blood"><i class="bi bi-search"></i> Trace</button>

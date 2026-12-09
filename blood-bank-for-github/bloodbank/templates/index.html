@@ -1,123 +1,86 @@
 {% extends "base.html" %}
-{% from "partials/macros.html" import inventory_grid with context %}
+{% from "partials/macros.html" import inventory_grid, ticker with context %}
 {% block title %}Home{% endblock %}
 
 {% block hero %}
-<section class="home-hero">
+<section class="c-hero">
+  <img class="c-drop" src="{{ url_for('static', filename='img/drop.svg') }}" alt="">
+  <div class="c-chip c-chip-1"><b>{{ stats.available_donors }}</b>donors ready</div>
+  <div class="c-chip c-chip-2"><b>{{ stats.units }}</b>units in stock</div>
   <div class="container">
-    <div class="row align-items-center g-5">
-      <div class="col-lg-6">
-        <span class="hero-chip mb-4"><span class="dot"><i class="bi bi-check2"></i></span> {{ stats.available_donors }} donors ready to give today</span>
-        <h1 class="hero-title mb-4">Every drop, in the <span class="accent">right place</span> at the right time.</h1>
-        <p class="hero-lead mb-4">One platform for blood donors, hospitals and blood banks. Find matching donors near a patient, see live stock across branches, and request blood in minutes.</p>
-        <div class="d-flex flex-wrap gap-2 mb-4">
-          {% if current_user.is_authenticated %}
-            <a href="{{ url_for('main.dashboard') }}" class="btn btn-blood btn-lg"><i class="bi bi-grid me-1"></i> Go to my dashboard</a>
-            <a href="{{ url_for('main.eligibility') }}" class="btn btn-outline-secondary btn-lg">Can I donate?</a>
-          {% else %}
-            <a href="{{ url_for('auth.register_donor') }}" class="btn btn-blood btn-lg"><i class="bi bi-heart-pulse me-1"></i> Become a donor</a>
-            <a href="{{ url_for('auth.register_hospital') }}" class="btn btn-outline-secondary btn-lg"><i class="bi bi-hospital me-1"></i> Register a hospital</a>
-          {% endif %}
-        </div>
-        <div class="hero-trust">
-          <span><i class="bi bi-check-circle-fill"></i>Free to join</span>
-          <span><i class="bi bi-check-circle-fill"></i>Verified hospitals only</span>
-          <span><i class="bi bi-check-circle-fill"></i>Your number stays private</span>
-        </div>
-      </div>
-      <div class="col-lg-6">
-        <div class="hero-panel ps-lg-4">
-          <div class="hero-float hero-float-2"><span class="stat-icon tone-green"><i class="bi bi-people-fill"></i></span><div><strong>{{ stats.donors }}</strong>registered donors</div></div>
-          <div class="card"><div class="card-body p-4">
-            <div class="mb-3">
-              <div class="eyebrow mb-1"><span class="live-dot"></span> Live stock</div>
-              <h2 class="h5 mb-0">Current whole blood stock</h2>
-              <div class="small text-body-secondary">In date and ready to issue, across {{ stats.branches }} branch{{ '' if stats.branches == 1 else 'es' }}</div>
-            </div>
-            {{ inventory_grid(inventory) }}
-            <div class="d-flex flex-wrap gap-2 mt-3">
-              {% for c, n in other_components.items() %}<span class="pill pill-icon tone-gray"><strong>{{ n }}</strong> {{ c|lower }}</span>{% endfor %}
-            </div>
-          </div></div>
-          <div class="hero-float hero-float-1"><span class="stat-icon tone-blue"><i class="bi bi-hospital"></i></span><div><strong>{{ stats.hospitals }}</strong>partner hospitals</div></div>
-        </div>
-      </div>
+    <div class="eyebrow mb-3"><span class="live-dot"></span> Live across {{ stats.branches }} branch{{ '' if stats.branches == 1 else 'es' }}</div>
+    <h1 class="c-giant">Give blood.<br><span class="o">Save</span> lives.</h1>
+    <p class="c-sub">One platform connecting donors, hospitals and blood banks. Find matching donors near a patient, see live stock, and request blood in minutes.</p>
+    <div class="d-flex flex-wrap gap-2">
+      {% if current_user.is_authenticated %}
+        <a href="{{ url_for('main.dashboard') }}" class="btn btn-white btn-lg"><i class="bi bi-grid me-1"></i> My dashboard</a>
+        <a href="{{ url_for('main.eligibility') }}" class="btn btn-ghost btn-lg">Can I donate?</a>
+      {% else %}
+        <a href="{{ url_for('auth.register_donor') }}" class="btn btn-white btn-lg"><i class="bi bi-heart-pulse-fill me-1"></i> Become a donor</a>
+        <a href="{{ url_for('auth.register_hospital') }}" class="btn btn-ghost btn-lg">Register a hospital</a>
+      {% endif %}
+    </div>
+    <div class="c-trust">
+      <span><i class="bi bi-check-circle-fill"></i>Free to join</span>
+      <span><i class="bi bi-check-circle-fill"></i>Verified hospitals only</span>
+      <span><i class="bi bi-check-circle-fill"></i>Your number stays private</span>
     </div>
   </div>
 </section>
+{{ ticker(inventory, other_components) }}
 {% endblock %}
 
 {% block content %}
-<div class="stats-strip">
-  <div class="card"><div class="card-body"><div class="row g-0">
-    <div class="col-6 col-md-3 strip-stat"><div class="num">{{ stats.donors }}</div><div class="lbl">Registered donors</div></div>
-    <div class="col-6 col-md-3 strip-stat"><div class="num">{{ stats.available_donors }}</div><div class="lbl">Available now</div></div>
-    <div class="col-6 col-md-3 strip-stat"><div class="num">{{ stats.hospitals }}</div><div class="lbl">Partner hospitals</div></div>
-    <div class="col-6 col-md-3 strip-stat"><div class="num">{{ stats.units }}</div><div class="lbl">Units in stock</div></div>
-  </div></div></div>
+<div class="swipe-row">
+  <div class="swipe-card"><div class="lbl">Registered donors</div><div class="num">{{ stats.donors }}</div><small>across the network</small></div>
+  <div class="swipe-card"><div class="lbl">Available now</div><div class="num">{{ stats.available_donors }}</div><small>eligible to donate</small></div>
+  <div class="swipe-card"><div class="lbl">Partner hospitals</div><div class="num">{{ stats.hospitals }}</div><small>verified</small></div>
+  <div class="swipe-card"><div class="lbl">Units in stock</div><div class="num">{{ stats.units }}</div><small>all components</small></div>
 </div>
 
-<section class="section">
-  <div class="text-center mb-4">
-    <div class="eyebrow">How it works</div>
-    <h2 class="section-title mt-1">Three roles, one connected system</h2>
-    <p class="section-lead">Everyone sees exactly what they need, and nothing they shouldn't.</p>
-  </div>
-  <div class="row g-4">
-    <div class="col-md-4"><div class="card step-card"><div class="card-body">
-      <span class="step-num">01</span>
-      <span class="feature-icon tone-red"><i class="bi bi-heart-pulse-fill"></i></span>
-      <h3 class="h5">Donors</h3>
-      <p class="text-body-secondary mb-0">Register your blood group and city, book a donation slot, answer urgent appeals and collect badges and certificates.</p>
-    </div></div></div>
-    <div class="col-md-4"><div class="card step-card"><div class="card-body">
-      <span class="step-num">02</span>
-      <span class="feature-icon tone-blue"><i class="bi bi-hospital-fill"></i></span>
-      <h3 class="h5">Hospitals</h3>
-      <p class="text-body-secondary mb-0">Once verified, find compatible donors nearest first, check stock by component and request blood with one form.</p>
-    </div></div></div>
-    <div class="col-md-4"><div class="card step-card"><div class="card-body">
-      <span class="step-num">03</span>
-      <span class="feature-icon tone-green"><i class="bi bi-buildings-fill"></i></span>
-      <h3 class="h5">Blood bank</h3>
-      <p class="text-body-secondary mb-0">Manage stock across branches, approve requests, trace every bag by QR code and share monthly reports.</p>
-    </div></div></div>
+<section class="c-section">
+  <div class="eyebrow">How it works</div>
+  <h2 class="c-title mb-4">Three steps.<br><span class="o">One</span> system.</h2>
+  <div class="c-steps">
+    <div class="c-step"><div class="n">01</div><h3>Donors sign up</h3><p>Register your blood group and city, book a donation slot, answer urgent appeals and collect badges.</p></div>
+    <div class="c-step"><div class="n">02</div><h3>Hospitals request</h3><p>Once verified, find compatible donors nearest first and request blood with a single form.</p></div>
+    <div class="c-step"><div class="n">03</div><h3>Blood bank delivers</h3><p>Approve, dispatch and trace every bag by QR code, across all branches.</p></div>
   </div>
 </section>
 
-<section class="section">
-  <div class="text-center mb-4">
-    <div class="eyebrow">Features</div>
-    <h2 class="section-title mt-1">Built for the moments that matter</h2>
+<section class="c-section">
+  <div class="row g-4 align-items-end mb-3">
+    <div class="col-lg-7"><div class="eyebrow"><span class="live-dot"></span> Live stock</div><h2 class="c-title">Whole blood,<br><span class="o">right</span> now.</h2></div>
+    <div class="col-lg-5"><p class="c-lead mb-0">Units in date and ready to issue, across {{ stats.branches }} branch{{ '' if stats.branches == 1 else 'es' }}. Groups marked LOW need donors.</p></div>
   </div>
-  <div class="row g-4">
-    {% for icon, tone, title, text in [
-        ('bi-geo-alt-fill', 'red', 'Nearest donors first', 'Compatible donors sorted by distance, with a city map that never reveals individuals.'),
-        ('bi-megaphone-fill', 'amber', 'Emergency appeals', 'When stock runs short, alert every eligible matching donor in seconds.'),
-        ('bi-droplet-half', 'violet', 'Every blood component', 'Whole blood, red cells, plasma and platelets, each with its own shelf life and matching rules.'),
-        ('bi-qr-code', 'blue', 'QR bag tracing', 'Follow any bag from donor to patient, including transfers between branches.'),
-        ('bi-envelope-paper-fill', 'green', 'Email alerts', 'Approvals, appeals and bookings reach people even when they are not logged in.'),
-        ('bi-shield-lock-fill', 'gray', 'Privacy first', 'Phone numbers only with consent, verified hospitals only, and a full audit log.')] %}
-    <div class="col-sm-6 col-lg-4"><div class="card feature-card"><div class="card-body">
-      <span class="feature-icon tone-{{ tone }}"><i class="bi {{ icon }}"></i></span>
-      <h3>{{ title }}</h3>
-      <p>{{ text }}</p>
-    </div></div></div>
+  <div class="card c-stock"><div class="card-body p-4">{{ inventory_grid(inventory) }}</div></div>
+</section>
+
+<section class="c-section">
+  <div class="eyebrow">Features</div>
+  <h2 class="c-title mb-4">Built for the<br><span class="o">moments</span> that matter.</h2>
+  <div>
+    {% for icon, title, text in [
+        ('bi-geo-alt-fill', 'Nearest donors first', 'Compatible donors sorted by distance, with a city map that never reveals individuals.'),
+        ('bi-megaphone-fill', 'Emergency appeals', 'When stock runs short, alert every eligible matching donor in seconds.'),
+        ('bi-droplet-half', 'Every blood component', 'Whole blood, red cells, plasma and platelets, each with its own shelf life and matching rules.'),
+        ('bi-qr-code', 'QR bag tracing', 'Follow any bag from donor to patient, including transfers between branches.'),
+        ('bi-envelope-paper-fill', 'Email alerts', 'Approvals, appeals and bookings reach people even when they are not logged in.'),
+        ('bi-shield-lock-fill', 'Privacy first', 'Phone numbers only with consent, verified hospitals only, and a full audit log.')] %}
+    <div class="c-feature"><span class="num">{{ '%02d' % loop.index }}</span><div><h3>{{ title }}</h3><p>{{ text }}</p></div><i class="bi {{ icon }}"></i></div>
     {% endfor %}
   </div>
 </section>
 
-<section class="section">
-  <div class="cta-band">
-    <i class="bi bi-droplet-fill bg-drop"></i>
-    <div class="row align-items-center g-4 position-relative">
-      <div class="col-lg-8">
-        <h2 class="display-6 mb-2">One donation can help up to three patients.</h2>
-        <p class="mb-0 fs-5">It takes about an hour. Check if you can donate, then book a slot that suits you.</p>
-      </div>
-      <div class="col-lg-4 d-flex flex-wrap gap-2 justify-content-lg-end">
-        <a href="{{ url_for('main.eligibility') }}" class="btn btn-light btn-lg">Can I donate?</a>
-        {% if not current_user.is_authenticated %}<a href="{{ url_for('auth.register_donor') }}" class="btn btn-outline-light-soft btn-lg">Sign up</a>{% endif %}
+<section class="c-section">
+  <div class="c-cta">
+    <img class="c-drop-sm" src="{{ url_for('static', filename='img/drop.svg') }}" alt="">
+    <div class="position-relative" style="max-width: 40rem">
+      <h2 class="mb-3">One donation.<br>Three lives.</h2>
+      <p class="fs-5 mb-4">It takes about an hour. Check if you can donate, then book a slot that suits you.</p>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('main.eligibility') }}" class="btn btn-white btn-lg">Can I donate?</a>
+        {% if not current_user.is_authenticated %}<a href="{{ url_for('auth.register_donor') }}" class="btn btn-ghost btn-lg">Sign up</a>{% endif %}
       </div>
     </div>
   </div>

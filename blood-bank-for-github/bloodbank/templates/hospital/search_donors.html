@@ -2,7 +2,9 @@
 {% from "partials/macros.html" import group_select, group_badge with context %}
 {% block title %}Find donors{% endblock %}
 {% block content %}
-<h1 class="h3 mb-3">Find blood donors</h1>
+<div class="page-head">
+  <div><div class="eyebrow"><i class="bi bi-hospital"></i> Hospital</div><h1>Find blood donors</h1></div>
+</div>
 <div class="card mb-3"><div class="card-body">
   <form method="get" class="row g-2 align-items-end">
     <div class="col-sm-6 col-md-3"><label class="form-label" for="blood_group">Blood group</label>{{ group_select(selected=group, required=false, any_label='Any group') }}</div>

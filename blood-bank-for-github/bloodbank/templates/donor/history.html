@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block title %}My donations{% endblock %}
 {% block content %}
-<h1 class="h3 mb-3">My donations</h1>
+<div class="page-head">
+  <div><div class="eyebrow"><i class="bi bi-heart-pulse"></i> Donor</div><h1>My donations</h1></div>
+</div>
 <div class="card"><div class="card-body">
 {% if donor.donations %}
 <div class="table-responsive"><table class="table align-middle mb-0">

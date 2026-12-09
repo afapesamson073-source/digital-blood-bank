@@ -2,9 +2,12 @@
 {% from "partials/macros.html" import csrf, group_select with context %}
 {% block title %}New blood request{% endblock %}
 {% block content %}
-<div class="row justify-content-center"><div class="col-lg-8">
+<div class="page-head">
+  <div><div class="eyebrow"><i class="bi bi-hospital"></i> Hospital</div><h1>New blood request</h1>
+    <p>The blood bank is notified straight away. Emergencies go to the top of the queue.</p></div>
+</div>
+<div class="row justify-content-center"><div class="col-lg-9">
 <div class="card"><div class="card-body p-4">
-  <h1 class="h4 mb-3">Submit a blood request</h1>
   <form method="post" class="row g-3">
     {{ csrf() }}
     <div class="col-12"><label class="form-label">Blood component</label>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "partials/macros.html" import inventory_grid, status_badge, urgency_badge, group_badge, csrf, stat_card with context %}
+{% from "partials/macros.html" import inventory_grid, status_badge, urgency_badge, group_badge, csrf, stat_card, ticker with context %}
 {% block title %}Admin dashboard{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -23,11 +23,12 @@
 {% endif %}
 {% if emails_waiting %}<div class="alert alert-secondary py-2 small"><i class="bi bi-envelope"></i> {{ emails_waiting }} email alert(s) were saved but not sent because email isn't set up yet. <a href="{{ url_for('admin.emails') }}">Email outbox</a></div>{% endif %}
 
-<div class="row g-3 mb-4">
-  <div class="col-sm-6 col-lg-3">{{ stat_card('Units in stock', stats.units, 'bi-droplet-fill', 'red', url_for('admin.inventory'), 'All components, all branches') }}</div>
-  <div class="col-sm-6 col-lg-3">{{ stat_card('Pending requests', stats.pending_requests, 'bi-inbox-fill', 'amber', url_for('admin.requests', status='Pending'), 'Waiting for a decision') }}</div>
-  <div class="col-sm-6 col-lg-3">{{ stat_card('Registered donors', stats.donors, 'bi-people-fill', 'blue', url_for('admin.donors'), stats.available_donors ~ ' available now') }}</div>
-  <div class="col-sm-6 col-lg-3">{{ stat_card('Donations, last 30 days', stats.donations_30d, 'bi-heart-pulse-fill', 'green', url_for('admin.donations'), 'Recorded by staff') }}</div>
+{{ ticker(summary, cls='dash-ticker') }}
+<div class="row g-3 mb-4 stats-swipe">
+  <div class="col-6 col-lg-3">{{ stat_card('Units in stock', stats.units, 'bi-droplet-fill', 'red', url_for('admin.inventory'), 'All components, all branches') }}</div>
+  <div class="col-6 col-lg-3">{{ stat_card('Pending requests', stats.pending_requests, 'bi-inbox-fill', 'amber', url_for('admin.requests', status='Pending'), 'Waiting for a decision') }}</div>
+  <div class="col-6 col-lg-3">{{ stat_card('Registered donors', stats.donors, 'bi-people-fill', 'blue', url_for('admin.donors'), stats.available_donors ~ ' available now') }}</div>
+  <div class="col-6 col-lg-3">{{ stat_card('Donations, last 30 days', stats.donations_30d, 'bi-heart-pulse-fill', 'green', url_for('admin.donations'), 'Recorded by staff') }}</div>
 </div>
 
 <div class="row g-4">

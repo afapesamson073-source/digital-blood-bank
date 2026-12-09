@@ -2,9 +2,9 @@
 {% from "partials/macros.html" import csrf, status_badge, urgency_badge, group_badge with context %}
 {% block title %}My requests{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Blood requests</h1>
-  {% if current_user.hospital.is_verified %}<a href="{{ url_for('hospital.new_request') }}" class="btn btn-blood"><i class="bi bi-plus-lg"></i> New request</a>{% endif %}
+<div class="page-head">
+  <div><div class="eyebrow"><i class="bi bi-hospital"></i> Hospital</div><h1>Blood requests</h1></div>
+  <div class="d-flex flex-wrap gap-2 align-items-center">{% if current_user.hospital.is_verified %}<a href="{{ url_for('hospital.new_request') }}" class="btn btn-blood"><i class="bi bi-plus-lg"></i> New request</a>{% endif %}</div>
 </div>
 <div class="card"><div class="card-body">
 {% if requests %}

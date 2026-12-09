@@ -45,6 +45,18 @@
 </div>
 {%- endmacro %}
 
+{% macro ticker(summary, extra=None, low=5, cls='') -%}
+<div class="ticker {{ cls }}" aria-label="Live stock">
+  <div class="ticker-run">
+    {% for _ in range(2) %}
+      <span class="live">● LIVE STOCK</span>
+      {% for g, n in summary.items() %}<span class="{{ 'lo' if n < low }}">{{ g }} {{ n }}{% if n == 0 %} OUT{% elif n < low %} LOW{% endif %}</span>{% endfor %}
+      {% if extra %}{% for c, n in extra.items() %}<span>{{ c|upper }} {{ n }}</span>{% endfor %}{% endif %}
+    {% endfor %}
+  </div>
+</div>
+{%- endmacro %}
+
 {% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endmacro %}
 
 {% macro group_select(name='blood_group', selected='', required=true, any_label=none) -%}

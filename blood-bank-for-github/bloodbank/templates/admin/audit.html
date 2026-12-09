@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Audit log{% endblock %}
 {% block content %}
-<h1 class="h3 mb-1">Audit log</h1>
-<p class="text-body-secondary">A record of logins, access to donor data, and every administrative change. It can't be edited from the app.</p>
+<div class="page-head">
+  <div><div class="eyebrow"><i class="bi bi-shield-plus"></i> Blood bank admin</div><h1>Audit log</h1><p>A record of logins, access to donor data, and every administrative change. It can't be edited from the app.</p></div>
+</div>
 <form method="get" class="row g-2 mb-3">
   <div class="col-sm-6 col-md-4">
     <select class="form-select" name="action" onchange="this.form.submit()">

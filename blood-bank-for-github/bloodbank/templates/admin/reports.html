@@ -2,14 +2,14 @@
 {% from "partials/macros.html" import inventory_grid with context %}
 {% block title %}Reports{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-  <h1 class="h3 mb-0">Reports</h1>
-  <div class="d-flex flex-wrap gap-2">
+<div class="page-head">
+  <div><div class="eyebrow"><i class="bi bi-shield-plus"></i> Blood bank admin</div><h1>Reports</h1></div>
+  <div class="d-flex flex-wrap gap-2 align-items-center"><div class="d-flex flex-wrap gap-2">
     <a class="btn btn-blood btn-sm" href="{{ url_for('admin.monthly_report') }}"><i class="bi bi-file-earmark-pdf"></i> Monthly report (PDF)</a>
     <div class="btn-group btn-group-sm">
       {% for k in ['donors','donations','requests','inventory','appointments'] %}<a class="btn btn-outline-secondary" href="{{ url_for('admin.export_csv', kind=k) }}"><i class="bi bi-download"></i> {{ k|capitalize }}</a>{% endfor %}
     </div>
-  </div>
+  </div></div>
 </div>
 <div class="row g-4">
   <div class="col-lg-6"><div class="card h-100"><div class="card-body">

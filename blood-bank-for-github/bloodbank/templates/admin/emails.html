@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Email outbox{% endblock %}
 {% block content %}
-<h1 class="h3 mb-3">Email outbox</h1>
+<div class="page-head">
+  <div><div class="eyebrow"><i class="bi bi-shield-plus"></i> Blood bank admin</div><h1>Email outbox</h1></div>
+</div>
 {% if configured %}
 <div class="alert alert-success"><i class="bi bi-envelope-check"></i> Email is set up. Alerts are being sent. Demo addresses ending in <code>.local</code> are skipped.</div>
 {% else %}

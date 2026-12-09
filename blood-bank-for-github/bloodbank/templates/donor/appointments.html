@@ -2,7 +2,9 @@
 {% from "partials/macros.html" import csrf with context %}
 {% block title %}Book a donation{% endblock %}
 {% block content %}
-<h1 class="h3 mb-3">Book a donation</h1>
+<div class="page-head">
+  <div><div class="eyebrow"><i class="bi bi-heart-pulse"></i> Donor</div><h1>Book a donation</h1></div>
+</div>
 {% set upcoming = donor.upcoming_appointment %}
 <div class="row g-4">
   <div class="col-lg-5">

@@ -2,10 +2,11 @@
 {% from "partials/macros.html" import csrf, group_select with context %}
 {% block title %}{{ donor.full_name }}{% endblock %}
 {% block content %}
-<a href="{{ url_for('admin.donors') }}" class="small">&larr; All donors</a>
-<div class="d-flex flex-wrap justify-content-between align-items-center my-3 gap-2">
-  <h1 class="h3 mb-0">{{ donor.full_name }}</h1>
-  <div class="d-flex gap-2">
+<div class="page-head">
+  <div><a href="{{ url_for('admin.donors') }}" class="eyebrow text-decoration-none">&larr; All donors</a>
+    <h1>{{ donor.full_name }}</h1>
+    <p class="d-flex flex-wrap align-items-center gap-2"><span class="pill tone-red">{{ donor.blood_group }}</span><span><i class="bi bi-geo-alt"></i> {{ donor.city }}</span></p></div>
+  <div class="d-flex flex-wrap gap-2">
     <a href="{{ url_for('admin.donations', donor_id=donor.id) }}" class="btn btn-blood btn-sm"><i class="bi bi-droplet"></i> Record donation</a>
     <form method="post" action="{{ url_for('admin.toggle_user_active', user_id=donor.user.id) }}" data-confirm="{{ 'Deactivate' if donor.user.is_active_account else 'Reactivate' }} this donor account?">{{ csrf() }}
       <button class="btn btn-sm {{ 'btn-outline-danger' if donor.user.is_active_account else 'btn-outline-success' }}">{{ 'Deactivate account' if donor.user.is_active_account else 'Reactivate account' }}</button></form>
