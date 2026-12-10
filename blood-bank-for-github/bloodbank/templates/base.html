@@ -71,6 +71,7 @@
                 <li><a class="dropdown-item" href="{{ url_for('admin.reports') }}"><i class="bi bi-bar-chart"></i> Reports &amp; charts</a></li>
                 <li><a class="dropdown-item" href="{{ url_for('admin.monthly_report') }}"><i class="bi bi-file-earmark-pdf"></i> Monthly report</a></li>
                 <li><a class="dropdown-item" href="{{ url_for('admin.emails') }}"><i class="bi bi-envelope"></i> Email outbox</a></li>
+                <li><a class="dropdown-item" href="{{ url_for('admin.payments') }}"><i class="bi bi-credit-card"></i> Payments &amp; plans</a></li>
                 <li><a class="dropdown-item" href="{{ url_for('admin.audit_log') }}"><i class="bi bi-shield-check"></i> Audit log</a></li>
               </ul>
             </li>
@@ -117,12 +118,14 @@
               <li><div class="px-3 py-2"><div class="fw-semibold">{{ current_user.display_name }}</div><div class="small text-body-secondary">{{ current_user.email }} · {{ current_user.role|capitalize }}</div></div></li>
               <li><hr class="dropdown-divider"></li>
               <li><a class="dropdown-item" href="{{ url_for('main.dashboard') }}"><i class="bi bi-grid"></i> My dashboard</a></li>
+              {% if current_user.role == 'hospital' %}<li><a class="dropdown-item" href="{{ url_for('hospital.billing') }}"><i class="bi bi-credit-card"></i> Plan &amp; billing <span class="pill {{ 'tone-red' if current_user.hospital.is_pro else 'tone-gray' }} ms-auto">{{ current_user.hospital.plan_name }}</span></a></li>{% endif %}
               <li><a class="dropdown-item" href="{{ url_for('auth.change_password') }}"><i class="bi bi-key"></i> Change password</a></li>
               <li><hr class="dropdown-divider"></li>
               <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right"></i> Log out</a></li>
             </ul>
           </li>
         {% else %}
+          <li class="nav-item"><a class="nav-link {{ 'active' if ep == 'main.pricing' }}" href="{{ url_for('main.pricing') }}">Pricing</a></li>
           <li class="nav-item"><a class="nav-link {{ 'active' if ep == 'auth.login' }}" href="{{ url_for('auth.login') }}">Log in</a></li>
           <li class="nav-item dropdown ms-lg-1">
             <a class="btn btn-blood btn-nav-cta dropdown-toggle my-2 my-lg-0" href="#" data-bs-toggle="dropdown">Join now</a>
@@ -173,6 +176,7 @@
           {% else %}
           <li><a href="{{ url_for('auth.register_donor') }}">Become a donor</a></li>
           <li><a href="{{ url_for('auth.register_hospital') }}">Register a hospital</a></li>
+          <li><a href="{{ url_for('main.pricing') }}">Pricing for hospitals</a></li>
           <li><a href="{{ url_for('auth.login') }}">Log in</a></li>
           {% endif %}
         </ul>

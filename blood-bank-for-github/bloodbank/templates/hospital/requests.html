@@ -4,7 +4,8 @@
 {% block content %}
 <div class="page-head">
   <div><div class="eyebrow"><i class="bi bi-hospital"></i> Hospital</div><h1>Blood requests</h1></div>
-  <div class="d-flex flex-wrap gap-2 align-items-center">{% if current_user.hospital.is_verified %}<a href="{{ url_for('hospital.new_request') }}" class="btn btn-blood"><i class="bi bi-plus-lg"></i> New request</a>{% endif %}</div>
+  <div class="d-flex flex-wrap gap-2 align-items-center">{% if current_user.hospital.is_verified %}<a href="{{ url_for('hospital.new_request') }}" class="btn btn-blood"><i class="bi bi-plus-lg"></i> New request</a>{% endif %}
+  <a href="{{ url_for('hospital.export_requests') }}" class="btn btn-outline-secondary"><i class="bi bi-download"></i> Export CSV{% if not current_user.hospital.is_pro %} <i class="bi bi-lock-fill"></i>{% endif %}</a></div>
 </div>
 <div class="card"><div class="card-body">
 {% if requests %}

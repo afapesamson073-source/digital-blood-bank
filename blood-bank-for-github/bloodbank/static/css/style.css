@@ -976,3 +976,22 @@ a.card:hover { border-color: var(--blood); box-shadow: var(--shadow); }
   .card-body > .d-flex.justify-content-between > h2 { white-space: nowrap; }
   .stock-matrix { min-width: 30rem; }
 }
+/* ==========================================================================
+   PRICING & BILLING
+   ========================================================================== */
+.price-card { border-radius: 1.4rem; }
+.price-card-pro { border: 2px solid var(--blood); box-shadow: 0 30px 60px -30px rgba(227, 0, 43, .45); position: relative; overflow: hidden; }
+.price-card-pro::after { content: ""; position: absolute; right: -3rem; top: -3rem; width: 10rem; height: 12rem; background: url("../img/drop.svg") center / contain no-repeat; opacity: .12; pointer-events: none; }
+.price-amount { font: 700 clamp(2.6rem, 5vw, 3.6rem)/1 var(--font-display); letter-spacing: -.05em; margin: .5rem 0 .4rem; }
+.price-amount small { font: 600 .95rem var(--font-body); letter-spacing: 0; color: var(--muted); }
+.price-amount-sm { font-size: 2.1rem; }
+.price-list { list-style: none; padding: 0; margin: 1.2rem 0 1.6rem; }
+.price-list li { display: flex; gap: .6rem; align-items: flex-start; padding: .55rem 0; border-top: 1px solid var(--line); }
+.price-list li:first-child { border-top: 0; }
+.price-list li i { color: var(--tone-green); font-size: 1.1rem; line-height: 1.2; }
+.price-list li.off { color: var(--muted); }
+.price-list li.off i { color: var(--muted); }
+.plan-option { border: 1px solid var(--line-strong); border-radius: 1.1rem; padding: 1.1rem; background: var(--surface-2); }
+.plan-option:hover { border-color: var(--ink); }
+.pro-lock { width: 4.5rem; height: 4.5rem; margin: 0 auto; border-radius: 50%; background: var(--blood-soft); color: var(--blood); display: flex; align-items: center; justify-content: center; font-size: 1.8rem; box-shadow: 0 0 0 10px var(--blood-softer); }
+.dropdown-item .pill { font-size: .58rem; }

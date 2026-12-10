@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, stat_card with context %}
+{% block title %}Payments & plans{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow"><i class="bi bi-shield-plus"></i> Blood bank admin</div><h1>Payments &amp; plans</h1>
+    <p>Hospital subscriptions. Donors never pay.</p></div>
+</div>
+
+{% if not online %}<div class="alert alert-info small"><i class="bi bi-info-circle"></i> Online payments are off, so hospitals pay by bank transfer and you confirm them below. To accept cards, add a free Paystack key (<code>PAYSTACK_SECRET_KEY</code>) to the settings.</div>{% endif %}
+
+<div class="row g-3 mb-4 stats-swipe">
+  <div class="col-6 col-lg-3">{{ stat_card('Pro hospitals', stats.pro, 'bi-award-fill', 'red') }}</div>
+  <div class="col-6 col-lg-3">{{ stat_card('Free hospitals', stats.free, 'bi-hospital', 'gray') }}</div>
+  <div class="col-6 col-lg-3">{{ stat_card('Received this month', '₦' ~ '{:,}'.format(stats.month), 'bi-cash-stack', 'green') }}</div>
+  <div class="col-6 col-lg-3">{{ stat_card('Received in total', '₦' ~ '{:,}'.format(stats.total), 'bi-graph-up-arrow', 'blue') }}</div>
+</div>
+
+<div class="card mb-4"><div class="card-body">
+  <h2 class="h5">Waiting for confirmation</h2>
+  {% if pending %}
+  <div class="table-responsive"><table class="table align-middle mb-0">
+    <thead><tr><th>Hospital</th><th>Reference</th><th>Plan</th><th>Amount</th><th>Method</th><th>Requested</th><th></th></tr></thead>
+    <tbody>{% for p in pending %}<tr>
+      <td class="fw-semibold">{{ p.hospital.name }}</td><td class="font-monospace small">{{ p.reference }}</td>
+      <td>{{ p.period|capitalize }}</td><td>₦{{ '{:,}'.format(p.amount_ngn) }}</td><td>{{ p.method|capitalize }}</td><td>{{ p.created_at|ago }}</td>
+      <td class="text-nowrap">
+        <form class="d-inline" method="post" action="{{ url_for('admin.payment_action', payment_id=p.id, action='confirm') }}" data-confirm="Confirm you received ₦{{ '{:,}'.format(p.amount_ngn) }} from {{ p.hospital.name }}?">{{ csrf() }}<button class="btn btn-sm btn-success">Money received</button></form>
+        <form class="d-inline" method="post" action="{{ url_for('admin.payment_action', payment_id=p.id, action='cancel') }}" data-confirm="Cancel this payment request?">{{ csrf() }}<button class="btn btn-sm btn-outline-danger">Cancel</button></form>
+      </td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="empty-state"><i class="bi bi-check2-circle"></i>Nothing waiting.</div>{% endif %}
+</div></div>
+
+<div class="row g-4">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <h2 class="h5">Hospital plans</h2>
+    <div class="table-responsive"><table class="table align-middle mb-0">
+      <thead><tr><th>Hospital</th><th>Plan</th><th>Change</th></tr></thead>
+      <tbody>{% for h in hospitals %}<tr>
+        <td class="fw-semibold">{{ h.name }}<div class="small text-body-secondary">{{ h.counted_requests_this_month }} request(s) this month</div></td>
+        <td>{% if h.is_pro %}<span class="pill tone-red">Pro</span><div class="small text-body-secondary">until {{ h.plan_until|dt }}</div>{% else %}<span class="pill tone-gray">Free</span>{% endif %}</td>
+        <td><form method="post" action="{{ url_for('admin.set_plan', hospital_id=h.id) }}" class="d-flex gap-1">{{ csrf() }}
+          <select name="action" class="form-select form-select-sm" aria-label="Plan for {{ h.name }}">
+            <option value="monthly">Add 1 month of Pro</option><option value="yearly">Add 1 year of Pro</option>
+            {% if h.is_pro %}<option value="free">Move to Free</option>{% endif %}
+          </select><button class="btn btn-sm btn-outline-secondary">Apply</button></form></td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body">
+    <h2 class="h5">Payment history</h2>
+    {% if history %}
+    <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+      <thead><tr><th>Date</th><th>Hospital</th><th>Amount</th><th>Method</th><th>Status</th></tr></thead>
+      <tbody>{% for p in history %}<tr>
+        <td>{{ (p.paid_at or p.created_at)|dt }}</td><td>{{ p.hospital.name }}</td><td>₦{{ '{:,}'.format(p.amount_ngn) }}</td>
+        <td>{{ p.method|capitalize }}</td>
+        <td><span class="pill tone-{{ {'Paid': 'green', 'Failed': 'red'}.get(p.status, 'gray') }}">{{ p.status }}</span></td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<div class="empty-state"><i class="bi bi-receipt"></i>No payments yet.</div>{% endif %}
+  </div></div></div>
+</div>
+{% endblock %}

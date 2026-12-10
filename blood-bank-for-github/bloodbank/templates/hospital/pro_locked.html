@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ feature }} · Pro{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow"><i class="bi bi-lock-fill"></i> Pro feature</div>
+    <h1>{{ feature }}</h1>
+    <p>This is part of the Pro plan. Your Free plan still covers donor search, live stock and unlimited emergency requests.</p></div>
+</div>
+<div class="row justify-content-center"><div class="col-lg-7">
+  <div class="card text-center"><div class="card-body p-4 p-md-5">
+    <div class="pro-lock"><i class="bi bi-lock-fill"></i></div>
+    <h2 class="h4 mt-3">Unlock {{ feature|lower }} with Pro</h2>
+    <p class="text-body-secondary">Pro also gives you unlimited routine and urgent requests and request history export.</p>
+    <div class="d-flex flex-wrap gap-2 justify-content-center">
+      <a href="{{ url_for('hospital.billing') }}" class="btn btn-blood btn-lg">See Pro plans</a>
+      <a href="{{ url_for('main.pricing') }}" class="btn btn-outline-secondary btn-lg">Compare plans</a>
+    </div>
+  </div></div>
+</div></div>
+{% endblock %}

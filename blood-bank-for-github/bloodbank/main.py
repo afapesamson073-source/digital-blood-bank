@@ -23,6 +23,8 @@ from .models import (
     db,
 )
 
+from .utils import pro_required  # noqa: E402
+
 bp = Blueprint("main", __name__)
 
 
@@ -68,8 +70,18 @@ def compatibility():
                            plasma=plasma, components=COMPONENTS, component_help=COMPONENT_HELP)
 
 
+@bp.route("/pricing")
+def pricing():
+    from flask import current_app
+
+    cfg = current_app.config
+    return render_template("pricing.html", monthly=cfg["PRO_MONTHLY_NGN"], yearly=cfg["PRO_YEARLY_NGN"],
+                           limit=cfg["FREE_REQUESTS_PER_MONTH"])
+
+
 @bp.route("/map")
 @login_required
+@pro_required("Live donor map")
 def donor_map():
     """Map of available donors per city (counts only, never individuals), branches and hospitals."""
     if current_user.role not in (ROLE_ADMIN, ROLE_HOSPITAL):

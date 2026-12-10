@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import csrf, stat_card with context %}
+{% block title %}Plan & billing{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow"><i class="bi bi-credit-card"></i> Plan &amp; billing</div>
+    <h1>{{ hospital.plan_name }} plan</h1>
+    <p>{% if hospital.is_pro %}Active until {{ hospital.plan_until|dt }}{% if hospital.plan_until %} ({{ (hospital.plan_until - today).days }} days left){% endif %}.{% else %}Emergency requests are always free and unlimited.{% endif %}</p></div>
+  <div class="d-flex flex-wrap gap-2"><a href="{{ url_for('main.pricing') }}" class="btn btn-outline-secondary">Compare plans</a></div>
+</div>
+
+<div class="row g-3 mb-4 stats-swipe">
+  <div class="col-6 col-lg-3">{{ stat_card('Current plan', hospital.plan_name, 'bi-award-fill', 'red' if hospital.is_pro else 'gray') }}</div>
+  <div class="col-6 col-lg-3">{{ stat_card('Requests this month', hospital.counted_requests_this_month, 'bi-inbox-fill', 'blue', sub='routine and urgent') }}</div>
+  <div class="col-6 col-lg-3">{{ stat_card('Free requests left', 'Unlimited' if left is none else left, 'bi-hourglass-split', 'green' if left != 0 else 'amber', sub=('of ' ~ limit ~ ' this month') if left is not none else 'Pro plan') }}</div>
+  <div class="col-6 col-lg-3">{{ stat_card('Emergencies', 'Always free', 'bi-lightning-charge-fill', 'red', sub='never counted') }}</div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h5">{{ 'Extend your Pro plan' if hospital.is_pro else 'Upgrade to Pro' }}</h2>
+      <p class="text-body-secondary">Unlimited routine and urgent requests, the live donor map and request history export.</p>
+      <div class="row g-3">
+        {% for period, amount, note in [('monthly', monthly, '30 days'), ('yearly', yearly, '365 days · about two months free')] %}
+        <div class="col-sm-6">
+          <form method="post" action="{{ url_for('hospital.upgrade') }}" class="plan-option h-100">{{ csrf() }}
+            <input type="hidden" name="period" value="{{ period }}">
+            <div class="eyebrow">{{ period|capitalize }}</div>
+            <div class="price-amount price-amount-sm">₦{{ '{:,}'.format(amount) }}</div>
+            <div class="small text-body-secondary mb-3">{{ note }}</div>
+            <button class="btn {{ 'btn-blood' if period == 'yearly' else 'btn-outline-secondary' }} w-100">
+              {% if online %}<i class="bi bi-credit-card me-1"></i> Pay online{% else %}<i class="bi bi-bank me-1"></i> Pay by bank transfer{% endif %}
+            </button>
+          </form>
+        </div>
+        {% endfor %}
+      </div>
+      {% if online %}
+        <p class="small text-body-secondary mt-3 mb-0"><i class="bi bi-shield-lock"></i> Secure payment by card or bank through Paystack. Your plan starts as soon as the payment is confirmed.</p>
+      {% else %}
+        <div class="alert alert-info small mt-3 mb-0"><i class="bi bi-bank"></i> Choose a plan to get a payment reference, then pay by bank transfer{% if bank_details %} to <strong>{{ bank_details }}</strong>{% endif %}. The blood bank activates Pro as soon as the money arrives.</div>
+      {% endif %}
+    </div></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h5">Payment history</h2>
+      {% if hospital.payments %}
+      <table class="table table-sm align-middle mb-0">
+        <thead><tr><th>Date</th><th>Plan</th><th>Amount</th><th>Status</th></tr></thead>
+        <tbody>{% for p in hospital.payments %}<tr>
+          <td>{{ p.created_at|dt }}<div class="small text-body-secondary font-monospace">{{ p.reference }}</div></td>
+          <td>{{ p.period|capitalize }}</td><td>₦{{ '{:,}'.format(p.amount_ngn) }}</td>
+          <td><span class="pill tone-{{ {'Paid': 'green', 'Pending': 'amber', 'Failed': 'red'}.get(p.status, 'gray') }}">{{ p.status }}</span></td>
+        </tr>{% endfor %}</tbody>
+      </table>
+      {% else %}<div class="empty-state"><i class="bi bi-receipt"></i>No payments yet.</div>{% endif %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

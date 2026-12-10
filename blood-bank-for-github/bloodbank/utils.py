@@ -34,6 +34,28 @@ def verified_hospital_required(view):
     return wrapped
 
 
+def pro_required(feature):
+    """Hospital features that need the Pro plan. Administrators always have access.
+    Free hospitals see an upgrade page instead of an error."""
+
+    def decorator(view):
+        @wraps(view)
+        def wrapped(*args, **kwargs):
+            from flask import render_template
+
+            from .models import ROLE_HOSPITAL
+
+            if current_user.is_authenticated and current_user.role == ROLE_HOSPITAL:
+                h = current_user.hospital
+                if not h or not h.is_pro:
+                    return render_template("hospital/pro_locked.html", feature=feature, hospital=h), 402
+            return view(*args, **kwargs)
+
+        return wrapped
+
+    return decorator
+
+
 def parse_date(value):
     if not value:
         return None

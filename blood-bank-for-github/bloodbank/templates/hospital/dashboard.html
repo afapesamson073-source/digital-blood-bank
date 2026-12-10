@@ -7,7 +7,8 @@
     <div class="eyebrow"><i class="bi bi-hospital"></i> Hospital</div>
     <h1>{{ hospital.name }}</h1>
     <p class="d-flex flex-wrap align-items-center gap-2"><span><i class="bi bi-geo-alt"></i> {{ hospital.city }}</span><span>·</span><span>Reg. {{ hospital.registration_number }}</span>
-      {% if hospital.is_verified %}<span class="pill pill-icon tone-green"><i class="bi bi-patch-check-fill"></i> Verified</span>{% else %}<span class="pill tone-amber">Awaiting verification</span>{% endif %}</p>
+      {% if hospital.is_verified %}<span class="pill pill-icon tone-green"><i class="bi bi-patch-check-fill"></i> Verified</span>{% else %}<span class="pill tone-amber">Awaiting verification</span>{% endif %}
+      <a href="{{ url_for('hospital.billing') }}" class="pill pill-icon text-decoration-none"><i class="bi bi-award"></i> {{ hospital.plan_name }} plan</a></p>
   </div>
   {% if hospital.is_verified %}
   <div class="d-flex flex-wrap gap-2"><a href="{{ url_for('hospital.search_donors') }}" class="btn btn-outline-secondary"><i class="bi bi-search me-1"></i> Find donors</a>

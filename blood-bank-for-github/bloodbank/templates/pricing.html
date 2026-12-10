@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Pricing for hospitals{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="eyebrow"><i class="bi bi-hospital"></i> For hospitals &amp; clinics</div>
+    <h1>Simple pricing.<br>Free for donors. Always.</h1>
+    <p>Hospitals pay for the software, never for blood. Emergency requests are never blocked, on any plan.</p></div>
+</div>
+
+<div class="row g-4 align-items-stretch">
+  <div class="col-lg-6">
+    <div class="card price-card h-100"><div class="card-body p-4">
+      <div class="eyebrow">Free</div>
+      <div class="price-amount">₦0<small> / month</small></div>
+      <p class="text-body-secondary">For small clinics getting started.</p>
+      <ul class="price-list">
+        <li><i class="bi bi-check2"></i>Search compatible donors, nearest first</li>
+        <li><i class="bi bi-check2"></i>Live blood stock and compatibility check</li>
+        <li><i class="bi bi-check2"></i>{{ limit }} routine or urgent requests a month</li>
+        <li><i class="bi bi-check2"></i><strong>Unlimited emergency requests</strong></li>
+        <li><i class="bi bi-check2"></i>Request tracking and notifications</li>
+        <li class="off"><i class="bi bi-x"></i>Live donor map</li>
+        <li class="off"><i class="bi bi-x"></i>Export your request history</li>
+      </ul>
+      {% if not current_user.is_authenticated %}<a href="{{ url_for('auth.register_hospital') }}" class="btn btn-outline-secondary btn-lg w-100">Register free</a>{% endif %}
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card price-card price-card-pro h-100"><div class="card-body p-4">
+      <div class="d-flex justify-content-between align-items-center"><div class="eyebrow">Pro</div><span class="pill pill-solid-red">Most popular</span></div>
+      <div class="price-amount">₦{{ '{:,}'.format(monthly) }}<small> / month</small></div>
+      <p class="text-body-secondary">Or ₦{{ '{:,}'.format(yearly) }} a year: about two months free.</p>
+      <ul class="price-list">
+        <li><i class="bi bi-check2"></i>Everything in Free</li>
+        <li><i class="bi bi-check2"></i><strong>Unlimited</strong> routine and urgent requests</li>
+        <li><i class="bi bi-check2"></i>Live donor map by city and blood group</li>
+        <li><i class="bi bi-check2"></i>Export your request history (CSV)</li>
+        <li><i class="bi bi-check2"></i>Pro badge for your team</li>
+        <li><i class="bi bi-check2"></i>Pay online by card or bank, or by transfer</li>
+      </ul>
+      {% if current_user.is_authenticated and current_user.role == 'hospital' %}
+        <a href="{{ url_for('hospital.billing') }}" class="btn btn-blood btn-lg w-100">Upgrade to Pro</a>
+      {% elif not current_user.is_authenticated %}
+        <a href="{{ url_for('auth.register_hospital') }}" class="btn btn-blood btn-lg w-100">Start with Free, upgrade anytime</a>
+      {% endif %}
+    </div></div>
+  </div>
+</div>
+
+<section class="c-section">
+  <div class="eyebrow">Questions</div>
+  <h2 class="c-title mb-4">The <span class="o">fair</span> print.</h2>
+  {% for q, a in [
+      ('Do donors ever pay?', 'No. Donating blood and using the donor side of the platform is free, always.'),
+      ('Do you sell blood?', 'No. Blood is donated voluntarily and is never sold here. Hospitals pay only for the software that helps them find donors and manage requests.'),
+      ('What if we run out of free requests during an emergency?', 'Emergency requests are never counted and never blocked, on any plan. The monthly limit applies only to routine and urgent requests.'),
+      ('Is donor information shared or sold?', 'Never. Donor phone numbers are shown only to verified hospitals, and only when the donor agrees. Every search is recorded in an audit log.'),
+      ('How do we pay?', 'Online by card or bank through Paystack, or by bank transfer. The blood bank activates your plan as soon as the payment is confirmed.')] %}
+  <div class="c-feature"><span class="num">{{ '%02d' % loop.index }}</span><div><h3>{{ q }}</h3><p>{{ a }}</p></div><i class="bi bi-question-lg"></i></div>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -38,6 +38,7 @@ from .models import (
     Donor,
     Hospital,
     Notification,
+    Payment,
     User,
     db,
 )
@@ -191,6 +192,74 @@ def verify_hospital(hospital_id):
     db.session.commit()
     flash(f"{h.name} is now {'verified' if h.is_verified else 'unverified'}.", "success")
     return redirect(url_for("admin.hospitals"))
+
+
+# ---------------------------------------------------------------- plans & payments
+@bp.route("/payments")
+@role_required(ROLE_ADMIN)
+def payments():
+    from . import billing as plans
+
+    pending = Payment.query.filter_by(status="Pending").order_by(Payment.created_at.desc()).all()
+    history = Payment.query.filter(Payment.status != "Pending").order_by(Payment.created_at.desc()).limit(100).all()
+    hs = Hospital.query.order_by(Hospital.name).all()
+    paid = [p for p in history if p.status == "Paid"]
+    month_start = date.today().replace(day=1)
+    stats = {
+        "pro": sum(1 for h in hs if h.is_pro),
+        "free": sum(1 for h in hs if not h.is_pro),
+        "month": sum(p.amount_ngn for p in paid if p.paid_at and p.paid_at.date() >= month_start),
+        "total": sum(p.amount_ngn for p in paid),
+    }
+    return render_template("admin/payments.html", pending=pending, history=history, hospitals=hs, stats=stats,
+                           online=plans.paystack_configured(), monthly=plans.price("monthly"),
+                           yearly=plans.price("yearly"))
+
+
+@bp.route("/payments/<int:payment_id>/<action>", methods=["POST"])
+@role_required(ROLE_ADMIN)
+def payment_action(payment_id, action):
+    from . import billing as plans
+
+    p = db.get_or_404(Payment, payment_id)
+    if p.status != "Pending":
+        flash("That payment has already been handled.", "warning")
+    elif action == "confirm":
+        plans.activate(p, by_admin=True)
+        flash(f"Payment {p.reference} confirmed. {p.hospital.name} is on Pro until {p.hospital.plan_until:%d %b %Y}.",
+              "success")
+    elif action == "cancel":
+        p.status = "Cancelled"
+        AuditLog.record("plan_payment_cancelled", f"{p.hospital.name}: ref {p.reference}")
+        Notification.send(p.hospital.user, f"Your Pro payment request {p.reference} was cancelled by the blood bank.",
+                          url_for("hospital.billing"), "warning")
+        db.session.commit()
+        flash(f"Payment request {p.reference} cancelled.", "info")
+    else:
+        return render_template("error.html", code=404, message="Unknown action."), 404
+    return redirect(url_for("admin.payments"))
+
+
+@bp.route("/hospitals/<int:hospital_id>/plan", methods=["POST"])
+@role_required(ROLE_ADMIN)
+def set_plan(hospital_id):
+    from . import billing as plans
+
+    h = db.get_or_404(Hospital, hospital_id)
+    action = request.form.get("action")
+    if action in ("monthly", "yearly"):
+        p = plans.new_payment(h, action, "manual")
+        plans.activate(p, by_admin=True)
+        flash(f"{h.name} is on Pro until {h.plan_until:%d %b %Y}.", "success")
+    elif action == "free":
+        h.plan, h.plan_until = "free", None
+        AuditLog.record("plan_downgraded", h.name)
+        Notification.send(h.user, "Your hospital is now on the Free plan.", url_for("hospital.billing"), "info")
+        db.session.commit()
+        flash(f"{h.name} moved to the Free plan.", "info")
+    else:
+        flash("Choose a plan.", "danger")
+    return redirect(request.referrer or url_for("admin.payments"))
 
 
 # ---------------------------------------------------------------- inventory

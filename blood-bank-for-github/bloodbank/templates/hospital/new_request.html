@@ -7,6 +7,12 @@
     <p>The blood bank is notified straight away. Emergencies go to the top of the queue.</p></div>
 </div>
 <div class="row justify-content-center"><div class="col-lg-9">
+{% if left is not none %}
+<div class="alert {{ 'alert-warning' if left == 0 else 'alert-secondary' }} d-flex flex-wrap align-items-center gap-2 justify-content-between">
+  <span><i class="bi bi-info-circle"></i> Free plan: <strong>{{ left }}</strong> routine/urgent request{{ '' if left == 1 else 's' }} left this month. <strong>Emergency requests are always allowed.</strong></span>
+  <a href="{{ url_for('hospital.billing') }}" class="btn btn-sm btn-blood">Go unlimited with Pro</a>
+</div>
+{% endif %}
 <div class="card"><div class="card-body p-4">
   <form method="post" class="row g-3">
     {{ csrf() }}

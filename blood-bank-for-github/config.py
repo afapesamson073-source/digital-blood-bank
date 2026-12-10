@@ -45,6 +45,17 @@ class Config:
     MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD")
     MAIL_SENDER = os.environ.get("MAIL_SENDER")
     SITE_URL = os.environ.get("SITE_URL")
+    # Behind a hosting proxy (Render, Docker) trust its X-Forwarded-* headers so links use https
+    BEHIND_PROXY = os.environ.get("BEHIND_PROXY", "0") == "1"
+
+    # Hospital plans. Donors never pay; emergency requests are never blocked by a plan.
+    PRO_MONTHLY_NGN = int(os.environ.get("PRO_MONTHLY_NGN", "25000"))
+    PRO_YEARLY_NGN = int(os.environ.get("PRO_YEARLY_NGN", "250000"))
+    FREE_REQUESTS_PER_MONTH = int(os.environ.get("FREE_REQUESTS_PER_MONTH", "3"))
+    # Online payments (optional, free to set up at paystack.com). Without a key, hospitals pay by bank transfer
+    # and the administrator switches their plan by hand.
+    PAYSTACK_SECRET_KEY = os.environ.get("PAYSTACK_SECRET_KEY")
+    BANK_TRANSFER_DETAILS = os.environ.get("BANK_TRANSFER_DETAILS")  # e.g. "GTBank 0123456789, Digital Blood Bank Ltd"
 
 
 class TestConfig(Config):
@@ -53,3 +64,5 @@ class TestConfig(Config):
     WTF_CSRF_ENABLED = False
     MAIL_USERNAME = None
     MAIL_PASSWORD = None
+    PAYSTACK_SECRET_KEY = None
+    BANK_TRANSFER_DETAILS = None

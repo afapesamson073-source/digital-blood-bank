@@ -1,7 +1,11 @@
+import csv
+import io
 from datetime import date
 
-from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask import Blueprint, Response, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user
+
+from . import billing as plans
 
 from .models import (
     BLOOD_GROUPS,
@@ -20,9 +24,10 @@ from .models import (
     BloodRequest,
     Donor,
     Notification,
+    Payment,
     db,
 )
-from .utils import parse_date, parse_positive_int, role_required, verified_hospital_required
+from .utils import parse_date, parse_positive_int, pro_required, role_required, verified_hospital_required
 
 bp = Blueprint("hospital", __name__)
 
@@ -133,11 +138,15 @@ def new_request():
         required_by = parse_date(f.get("required_by"))
         if required_by and required_by < date.today():
             errors.append("'Required by' cannot be in the past.")
+        left = current_user.hospital.free_requests_left(current_app.config["FREE_REQUESTS_PER_MONTH"])
+        if urgency != "Emergency" and left == 0 and not errors:
+            errors.append("Your Free plan's routine and urgent requests for this month are used up. "
+                          "Emergency requests are always allowed. Upgrade to Pro for unlimited requests.")
         if errors:
             for e in errors:
                 flash(e, "danger")
             return render_template("hospital/new_request.html", form=f, urgency_levels=URGENCY_LEVELS,
-                                   component_help=COMPONENT_HELP)
+                                   component_help=COMPONENT_HELP, left=left)
         req = BloodRequest(
             hospital=current_user.hospital,
             blood_group=group,
@@ -168,7 +177,83 @@ def new_request():
               "component": request.args.get("component", DEFAULT_COMPONENT)},
         urgency_levels=URGENCY_LEVELS,
         component_help=COMPONENT_HELP,
+        left=current_user.hospital.free_requests_left(current_app.config["FREE_REQUESTS_PER_MONTH"]),
     )
+
+
+@bp.route("/requests/export.csv")
+@role_required(ROLE_HOSPITAL)
+@pro_required("Export your request history")
+def export_requests():
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(["Request", "Submitted", "Blood group", "Component", "Units", "Urgency", "Patient ref",
+                "Required by", "Status", "Blood bank note"])
+    for r in current_user.hospital.requests:
+        w.writerow([r.id, f"{r.created_at:%Y-%m-%d %H:%M}", r.blood_group, r.component, r.units, r.urgency,
+                    r.patient_reference or "", r.required_by or "", r.status, r.admin_note or ""])
+    return Response(out.getvalue(), mimetype="text/csv",
+                    headers={"Content-Disposition": "attachment; filename=my-blood-requests.csv"})
+
+
+# ---------------------------------------------------------------- plan & billing
+@bp.route("/billing")
+@role_required(ROLE_HOSPITAL)
+def billing():
+    h = current_user.hospital
+    return render_template("hospital/billing.html", hospital=h, online=plans.paystack_configured(),
+                           limit=current_app.config["FREE_REQUESTS_PER_MONTH"],
+                           left=h.free_requests_left(current_app.config["FREE_REQUESTS_PER_MONTH"]),
+                           monthly=plans.price("monthly"), yearly=plans.price("yearly"),
+                           bank_details=current_app.config.get("BANK_TRANSFER_DETAILS"))
+
+
+
+@bp.route("/billing/upgrade", methods=["POST"])
+@role_required(ROLE_HOSPITAL)
+def upgrade():
+    h = current_user.hospital
+    period = request.form.get("period")
+    if period not in ("monthly", "yearly"):
+        flash("Choose monthly or yearly.", "danger")
+        return redirect(url_for("hospital.billing"))
+    if plans.paystack_configured():
+        p = plans.new_payment(h, period, "paystack")
+        db.session.commit()
+        url, error = plans.start_checkout(p, url_for("hospital.billing_callback", _external=True))
+        if url:
+            return redirect(url)
+        p.status = "Failed"
+        db.session.commit()
+        flash(f"Online payment is unavailable right now ({error}). You can pay by bank transfer instead.", "warning")
+        return redirect(url_for("hospital.billing"))
+    # No online payments: record a bank-transfer request for the administrator to confirm
+    pending = next((p for p in h.payments if p.status == "Pending" and p.method == "transfer"), None)
+    if pending:
+        flash(f"Your request is already with the blood bank. Pay ₦{pending.amount_ngn:,} by bank transfer using "
+              f"reference {pending.reference}; the blood bank will activate Pro when it arrives.", "info")
+        return redirect(url_for("hospital.billing"))
+    p = plans.new_payment(h, period, "transfer")
+    Notification.to_admins(f"{h.name} wants {period} Pro (₦{p.amount_ngn:,}) by bank transfer. Reference {p.reference}.",
+                           url_for("admin.payments"), "info")
+    AuditLog.record("plan_requested", f"{h.name}: {period} Pro by bank transfer, ref {p.reference}")
+    db.session.commit()
+    flash(f"Request sent. Pay ₦{p.amount_ngn:,} by bank transfer using reference {p.reference}; "
+          "the blood bank will activate Pro when it arrives.", "success")
+    return redirect(url_for("hospital.billing"))
+
+
+@bp.route("/billing/callback")
+@role_required(ROLE_HOSPITAL)
+def billing_callback():
+    ref = request.args.get("reference") or request.args.get("trxref") or ""
+    p = Payment.query.filter_by(reference=ref, hospital_id=current_user.hospital.id).first()
+    if not p:
+        flash("We could not find that payment.", "danger")
+        return redirect(url_for("hospital.billing"))
+    ok, message = plans.verify_and_activate(p)
+    flash(message, "success" if ok else "warning")
+    return redirect(url_for("hospital.billing"))
 
 
 @bp.route("/requests/<int:req_id>/cancel", methods=["POST"])

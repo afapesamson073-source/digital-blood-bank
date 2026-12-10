@@ -92,7 +92,9 @@ def test_distance_and_nearest_first(app, client):
 def test_map_shows_counts_not_names(app, client):
     register_donor(client, "m@test.io", "A+", city="Lagos")
     client.get("/logout")
-    verified_hospital(client)
+    h = verified_hospital(client)
+    h.plan = "pro"  # the donor map is a Pro feature for hospitals
+    db.session.commit()
     page = client.get("/map?blood_group=A%2B").get_data(as_text=True)
     assert '"name": "Lagos"' in page and '"total": 1' in page
     assert "Test Donor" not in page and "08012345678" not in page

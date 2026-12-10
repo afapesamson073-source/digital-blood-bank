@@ -214,11 +214,63 @@ class Hospital(db.Model):
     state = db.Column(db.String(80))
     is_verified = db.Column(db.Boolean, default=False, nullable=False)
     created_at = db.Column(db.DateTime, default=utcnow)
+    plan = db.Column(db.String(10), default="free", nullable=False)  # free | pro
+    plan_until = db.Column(db.Date)  # last day of a paid Pro period
 
     user = db.relationship("User", back_populates="hospital")
     requests = db.relationship(
         "BloodRequest", back_populates="hospital", order_by="BloodRequest.created_at.desc()", cascade="all, delete-orphan"
     )
+    payments = db.relationship("Payment", back_populates="hospital", order_by="Payment.created_at.desc()",
+                               cascade="all, delete-orphan")
+
+    @property
+    def is_pro(self):
+        return self.plan == "pro" and (self.plan_until is None or self.plan_until >= date.today())
+
+    @property
+    def plan_name(self):
+        return "Pro" if self.is_pro else "Free"
+
+    @property
+    def counted_requests_this_month(self):
+        """Routine and urgent requests made this calendar month (emergencies are never counted or limited)."""
+        start = date.today().replace(day=1)
+        return sum(1 for r in self.requests
+                   if r.urgency != "Emergency" and r.status != REQ_CANCELLED and r.created_at and r.created_at.date() >= start)
+
+    def free_requests_left(self, limit):
+        return None if self.is_pro else max(limit - self.counted_requests_this_month, 0)
+
+    def extend_pro(self, days):
+        """Add a paid period, starting after any time already paid for."""
+        if self.plan == "pro" and self.plan_until and self.plan_until >= date.today():
+            start = self.plan_until + timedelta(days=1)
+        else:
+            start = date.today()
+        self.plan = "pro"
+        self.plan_until = start + timedelta(days=days - 1)
+
+
+class Payment(db.Model):
+    """A hospital's payment for a Pro plan (online by Paystack, or a bank transfer confirmed by the admin)."""
+
+    __tablename__ = "payments"
+    id = db.Column(db.Integer, primary_key=True)
+    hospital_id = db.Column(db.Integer, db.ForeignKey("hospitals.id"), nullable=False)
+    reference = db.Column(db.String(60), unique=True, nullable=False)
+    period = db.Column(db.String(10), nullable=False)  # monthly | yearly
+    amount_ngn = db.Column(db.Integer, nullable=False)
+    method = db.Column(db.String(20), nullable=False)  # paystack | transfer | manual
+    status = db.Column(db.String(20), nullable=False, default="Pending")  # Pending | Paid | Failed | Cancelled
+    created_at = db.Column(db.DateTime, default=utcnow)
+    paid_at = db.Column(db.DateTime)
+
+    hospital = db.relationship("Hospital", back_populates="payments")
+
+    @property
+    def days(self):
+        return 365 if self.period == "yearly" else 30
 
 
 Hospital.coords = property(lambda self: city_coords(self.city))

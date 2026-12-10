@@ -186,7 +186,24 @@ def seed(reset=True):
     db.session.flush()
 
     _seed_new_features(rng, donors, hospitals, short)
+    _seed_plans(hospitals)
     db.session.commit()
+
+
+def _seed_plans(hospitals):
+    """Hospital 1 and 2 pay for Pro; hospital 3 is on Free with a bank transfer waiting for the admin."""
+    from .models import Payment
+
+    today = date.today()
+    for h, period, amount, paid_days_ago in [(hospitals[0], "yearly", 250000, 40), (hospitals[1], "monthly", 25000, 10)]:
+        days = 365 if period == "yearly" else 30
+        h.plan, h.plan_until = "pro", today - timedelta(days=paid_days_ago) + timedelta(days=days - 1)
+        db.session.add(Payment(hospital=h, reference=f"DBB-{h.id or 0}-seed{period[0]}", period=period, amount_ngn=amount,
+                               method="paystack", status="Paid",
+                               created_at=utcnow() - timedelta(days=paid_days_ago),
+                               paid_at=utcnow() - timedelta(days=paid_days_ago)))
+    db.session.add(Payment(hospital=hospitals[2], reference="DBB-3-seedtransfer", period="monthly", amount_ngn=25000,
+                           method="transfer", status="Pending", created_at=utcnow() - timedelta(hours=3)))
 
 
 def _seed_new_features(rng, donors, hospitals, short_request):
